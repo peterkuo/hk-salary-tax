@@ -1,0 +1,2011 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f5f3ec">
+  <meta name="description" content="HK Salaries Tax &amp; Deductions — offline Hong Kong 2025/26 IRD progressive vs two-tier standard rate (15%/16%) calculator with allowances and QDAP/TVC/VHIS deductions.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="HK Salaries Tax &amp; Deductions">
+  <meta property="og:description" content="Compare Hong Kong IRD progressive rates (2%-17%) vs two-tier standard rates (15%/16%) and simulate QDAP/TVC/VHIS tax savings offline.">
+  <title>HK Salaries Tax &amp; Deductions</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f5f3ec;
+  --surface: #fffef9;
+  --ink: #252f28;
+  --muted: #5b665e;
+  --accent: #2f5746;
+  --accent-soft: #e6eee9;
+  --warn: #9a5b13;
+  --warn-soft: #fbf2e1;
+  --line: #e2e0d5;
+  --soft: #ebe8dd;
+  --radius: 14px;
+  --tap-min: 44px;
+  font: 100%/1.45 system-ui, -apple-system, "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+* { box-sizing: border-box }
+
+/* Keep the backdrop full-bleed and the header below the upper blur. */
+:root { --top-gap: 40px }
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(40px, 6svh, 72px) }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 28px }
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) max(14px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+}
+
+main {
+  width: min(100%, 48rem);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.title-row strong {
+  font-size: 1.06rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.region-badge {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.ver-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.82rem;
+  color: var(--muted);
+  user-select: text;
+}
+
+.beta-tag { color: var(--muted); font-weight: 500 }
+.byline { color: var(--muted); opacity: 0.85 }
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline-start: auto;
+}
+
+button, select, input[type="number"], #offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: 11px;
+  background: var(--soft);
+  color: inherit;
+  padding: 8px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  white-space: nowrap;
+  font-size: 0.94rem;
+}
+
+button:active { filter: brightness(0.92) }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hero-card { gap: 10px }
+
+.hero-head, .section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.label {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.status-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.status-pill[data-status="standard"] { background: var(--warn-soft); color: var(--warn) }
+.status-pill[data-status="zero"] { background: var(--soft); color: var(--muted) }
+
+.quota-pill {
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--muted);
+  border: 1px solid var(--line);
+}
+
+.hero-metric {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#finalTaxValue {
+  font-size: clamp(2rem, 6.5vw, 2.8rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.sub-metric {
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.track-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.track-box {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: grid;
+  gap: 3px;
+}
+
+.track-box[data-active="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.track-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.track-box[data-active="true"] .track-top {
+  color: var(--accent);
+}
+
+.track-tag {
+  font-size: 0.7rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+}
+.track-tag[hidden] { display: none }
+
+.track-box strong {
+  font-size: 1.15rem;
+}
+
+.hero-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  font-size: 0.92rem;
+}
+
+.num { font-variant-numeric: tabular-nums }
+.muted { color: var(--muted); font-size: 0.82rem }
+.accent-text { color: var(--accent) }
+
+.field {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.stepper button {
+  min-width: 52px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  background: var(--soft);
+}
+
+.stepper input[type="number"] {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  cursor: text;
+}
+
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+  cursor: pointer;
+  min-height: 36px;
+}
+
+.income-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pill-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pill-sm {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 10px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-variant-numeric: tabular-nums;
+}
+
+.pill-sm[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.persons-row .pill-sm {
+  flex: 1 1 0;
+}
+
+.divider {
+  height: 1px;
+  background: var(--line);
+  margin: 2px 0;
+}
+
+.num-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.warn-note {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.warn-note[hidden] { display: none }
+
+.status-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.seg-btn {
+  font-size: 0.84rem;
+  font-weight: 600;
+  padding: 8px 8px;
+  min-height: 46px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  text-align: center;
+  line-height: 1.25;
+}
+
+.seg-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+.count-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.count-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 6px;
+}
+
+.mini-stepper {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 6px;
+}
+
+.mini-stepper button {
+  min-width: 44px;
+  min-height: 44px;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.mini-stepper output {
+  text-align: center;
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.toggle-btn {
+  text-align: start;
+  font-size: 0.86rem;
+  font-weight: 600;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+.toggle-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.chart-title {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+}
+
+.legend {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.leg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+}
+.swatch-prog { background: var(--accent) }
+.swatch-std { border-top: 2px dashed #9a5b13; height: 0 }
+.swatch-cross { width: 8px; height: 8px; border-radius: 999px; background: #9a5b13 }
+
+.svg-wrap {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+
+#taxSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.bd-cell {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: grid;
+  gap: 2px;
+}
+
+.bd-cell span {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.bd-cell strong {
+  font-size: 0.92rem;
+}
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.btn-secondary {
+  flex: 1 1 12rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 600;
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  padding: 8px 14px;
+}
+
+.btn-ico {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+@media (max-width: 600px) {
+  .track-grid { grid-template-columns: 1fr }
+  .num-grid { grid-template-columns: 1fr }
+  .status-grid { grid-template-columns: 1fr }
+  .count-grid { grid-template-columns: 1fr }
+  .breakdown-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+
+/* Help dialog & template update/history/footer rules */
+dialog {
+  color: inherit;
+  width: min(92vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #262d294d }
+dialog form { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+h2 { margin: 0 }
+h3 { margin: 1rem 0 .25rem; font-size: 1rem }
+p { margin-top: .25rem }
+
+#share {
+  display: block;
+  width: 100%;
+  margin-top: .75rem;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.help-section {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.rule-list {
+  display: grid;
+  gap: 6px;
+  margin-block: 8px;
+}
+
+.rule-btn {
+  text-align: start;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.rule-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+  border-color: var(--accent);
+}
+
+#offline { display: block; margin-top: 1rem; text-align: center; text-decoration: none }
+footer { border-top: 1px solid #d3d3c9; margin-top: 1.5rem; padding-top: 1rem; font-size: .92rem }
+.footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem }
+.footer-links a { min-height: 44px; display: inline-flex; align-items: center }
+footer a, summary { color: var(--accent); cursor: pointer }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+
+#update[hidden] { display: none }
+#update { max-width: 100%; padding: 8px 12px; border-radius: 10px; background: var(--soft); overflow-wrap: anywhere; margin-top: 12px }
+#update:disabled { opacity: .6 }
+#updateStatus:not(:empty) { display: block; margin-block: 6px; font-size: .94rem }
+#offline { overflow-wrap: anywhere }
+
+#versions { margin-block: 1rem; border-block: 1px solid var(--line, #d3d3c9); overflow-wrap: anywhere }
+#versions summary { display: list-item; margin: 0; padding-block: 12px; min-height: 46px; font-weight: 600; cursor: pointer }
+#versions[open] { padding-bottom: 10px }
+#versions p { margin: 6px 0 12px; font-size: .94rem; line-height: 1.5 }
+.current-version { font-weight: 600 }
+#pastVersions { list-style: none; padding: 0; margin: 0 }
+#pastVersions li { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line, #d3d3c9); flex-wrap: wrap }
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums }
+#pastVersions time { display: block; font-weight: 400; font-size: .85rem; color: var(--muted) }
+#pastVersions a, #allVersions { display: flex; align-items: center; justify-content: center; font: inherit; color: inherit; background: var(--soft); text-decoration: none; padding: 8px 12px; border-radius: 12px; min-width: 48px; min-height: 44px; text-align: center; touch-action: manipulation }
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100% }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer }
+#versions [hidden] { display: none }
+#versions :focus-visible { outline: 2px solid currentColor; outline-offset: -2px }
+#pastVersions a:active { opacity: .72 }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: .92rem;
+  max-width: min(92vw, 26rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1 }
+#toast.has-action { pointer-events: auto }
+#undoBtn[hidden] { display: none }
+#undoBtn {
+  min-width: auto;
+  min-height: 36px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header class="topbar">
+      <div class="brand">
+        <div class="title-row">
+          <strong id="appTitle">HK Salaries Tax &amp; Deductions</strong>
+          <span class="region-badge" data-text="regionBadge">HK Only</span>
+        </div>
+        <span class="ver-wrap" dir="ltr">
+          <small id="version"></small>
+          <small class="beta-tag">· Beta</small>
+          <small class="byline">by TaiOne</small>
+        </span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-live="polite">
+      <div class="hero-head">
+        <span class="label" data-text="heroLabel">Estimated final salaries tax</span>
+        <span id="statusPill" class="status-pill" data-status="progressive">Progressive lower</span>
+      </div>
+      <div class="hero-metric">
+        <output id="finalTaxValue" dir="ltr">HK$0</output>
+        <span id="rateSummary" class="sub-metric num"></span>
+      </div>
+      <div class="track-grid">
+        <div id="progCard" class="track-box" data-active="true">
+          <div class="track-top">
+            <span data-text="trackProgTitle">Track A · Progressive (2%–17%)</span>
+            <span id="progTag" class="track-tag" data-text="trackLowerTag">Applied</span>
+          </div>
+          <strong id="progTaxValue" class="num" dir="ltr">HK$0</strong>
+          <small id="progSubValue" class="muted num"></small>
+        </div>
+        <div id="stdCard" class="track-box" data-active="false">
+          <div class="track-top">
+            <span data-text="trackStdTitle">Track B · Standard (15% / 16%)</span>
+            <span id="stdTag" class="track-tag" data-text="trackLowerTag" hidden>Applied</span>
+          </div>
+          <strong id="stdTaxValue" class="num" dir="ltr">HK$0</strong>
+          <small id="stdSubValue" class="muted num"></small>
+        </div>
+      </div>
+      <div class="hero-foot">
+        <span class="muted" data-text="trioSavedLabel">Saved by Deductible Trio</span>
+        <strong id="trioSavedValue" class="num accent-text" dir="ltr">HK$0</strong>
+      </div>
+    </section>
+
+    <section class="card controls-card">
+      <div class="section-head">
+        <h2 class="section-title" data-text="incomeHeading">Annual Income &amp; Mandatory MPF</h2>
+        <span id="mpfBadge" class="quota-pill num"></span>
+      </div>
+      <div class="field">
+        <label for="annualIncome" class="label" data-text="annualIncomeLabel">Annual gross income (HK$)</label>
+        <div class="stepper">
+          <button id="incomeDown" type="button" aria-label="-20,000">−20k</button>
+          <input id="annualIncome" type="number" inputmode="numeric" min="0" max="20000000" step="1000" value="600000">
+          <button id="incomeUp" type="button" aria-label="+20,000">+20k</button>
+        </div>
+        <input id="incomeRange" type="range" min="0" max="8000000" step="10000" value="600000" aria-label="Annual gross income slider">
+        <div class="income-meta">
+          <small id="monthlyEquiv" class="muted num"></small>
+          <div class="preset-row" role="group" aria-label="Income presets">
+            <button type="button" class="pill-sm" data-income="360000">360k</button>
+            <button type="button" class="pill-sm" data-income="600000">600k</button>
+            <button type="button" class="pill-sm" data-income="1200000">1.2M</button>
+            <button type="button" class="pill-sm" data-income="6000000">6.0M</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="section-head">
+        <h2 class="section-title" data-text="trioHeading">Tax-Deductible Trio (QDAP · TVC · VHIS)</h2>
+        <span id="trioQuotaBadge" class="quota-pill num"></span>
+      </div>
+      <div class="num-grid">
+        <div class="field">
+          <label for="qdapInput" class="label" data-text="qdapLabel">QDAP annuity premiums</label>
+          <div class="stepper">
+            <button id="qdapDown" type="button" aria-label="-5,000">−5k</button>
+            <input id="qdapInput" type="number" inputmode="numeric" min="0" max="200000" step="1000" value="0">
+            <button id="qdapUp" type="button" aria-label="+5,000">+5k</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="tvcInput" class="label" data-text="tvcLabel">TVC MPF contributions</label>
+          <div class="stepper">
+            <button id="tvcDown" type="button" aria-label="-5,000">−5k</button>
+            <input id="tvcInput" type="number" inputmode="numeric" min="0" max="200000" step="1000" value="0">
+            <button id="tvcUp" type="button" aria-label="+5,000">+5k</button>
+          </div>
+        </div>
+      </div>
+      <p id="trioOverCapWarn" class="warn-note" data-text="trioOverCapWarn" hidden></p>
+
+      <div class="num-grid">
+        <div class="field">
+          <label for="vhisInput" class="label" data-text="vhisLabel">VHIS health premiums</label>
+          <div class="stepper">
+            <button id="vhisDown" type="button" aria-label="-1,000">−1k</button>
+            <input id="vhisInput" type="number" inputmode="numeric" min="0" max="100000" step="500" value="0">
+            <button id="vhisUp" type="button" aria-label="+1,000">+1k</button>
+          </div>
+          <small id="vhisCapHint" class="muted num"></small>
+        </div>
+        <div class="field">
+          <span class="label" data-text="vhisPersonsLabel">Insured persons (HK$8,000 each)</span>
+          <div class="pill-row persons-row" role="group">
+            <button type="button" class="pill-sm" data-vhis-persons="1">1</button>
+            <button type="button" class="pill-sm" data-vhis-persons="2">2</button>
+            <button type="button" class="pill-sm" data-vhis-persons="3">3</button>
+            <button type="button" class="pill-sm" data-vhis-persons="4">4</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="section-head">
+        <h2 class="section-title" data-text="allowanceHeading">2025/26 Personal &amp; Family Allowances</h2>
+      </div>
+      <div class="field">
+        <span class="label" data-text="statusLabel">Filing status</span>
+        <div class="status-grid" role="group">
+          <button type="button" class="seg-btn" data-status="single" data-text="statusSingle">Single HK$132k</button>
+          <button type="button" class="seg-btn" data-status="married" data-text="statusMarried">Married HK$264k</button>
+          <button type="button" class="seg-btn" data-status="singleParent" data-text="statusSingleParent">Single Parent HK$264k</button>
+        </div>
+      </div>
+
+      <div class="count-grid">
+        <div class="count-cell">
+          <span class="label" data-text="childrenLabel">Children (HK$130k ea)</span>
+          <div class="mini-stepper">
+            <button id="childrenDown" type="button" aria-label="-1">−</button>
+            <output id="childrenVal" class="num">0</output>
+            <button id="childrenUp" type="button" aria-label="+1">+</button>
+          </div>
+        </div>
+        <div class="count-cell">
+          <span class="label" data-text="newbornLabel">Born this yr (+HK$130k)</span>
+          <div class="mini-stepper">
+            <button id="newbornDown" type="button" aria-label="-1">−</button>
+            <output id="newbornVal" class="num">0</output>
+            <button id="newbornUp" type="button" aria-label="+1">+</button>
+          </div>
+        </div>
+        <div class="count-cell">
+          <span class="label" data-text="parents60Label">Parents 60+ (HK$50k ea)</span>
+          <div class="mini-stepper">
+            <button id="parents60Down" type="button" aria-label="-1">−</button>
+            <output id="parents60Val" class="num">0</output>
+            <button id="parents60Up" type="button" aria-label="+1">+</button>
+          </div>
+        </div>
+        <div class="count-cell">
+          <span class="label" data-text="parents55Label">Parents 55–59 (HK$25k ea)</span>
+          <div class="mini-stepper">
+            <button id="parents55Down" type="button" aria-label="-1">−</button>
+            <output id="parents55Val" class="num">0</output>
+            <button id="parents55Up" type="button" aria-label="+1">+</button>
+          </div>
+        </div>
+      </div>
+
+      <button id="coResideToggle" type="button" class="toggle-btn" aria-pressed="false" data-text="coResideLabel">
+        Residing together all year (+100% allowance)
+      </button>
+    </section>
+
+    <section class="card chart-card">
+      <div class="chart-head">
+        <h2 class="chart-title" data-text="chartTitle">Dual-Track Tax Curve</h2>
+        <div class="legend" dir="ltr">
+          <span class="leg-item"><i class="swatch swatch-prog"></i><span data-text="legendProg">Progressive</span></span>
+          <span class="leg-item"><i class="swatch swatch-std"></i><span data-text="legendStd">2-Tier Std</span></span>
+          <span class="leg-item"><i class="swatch swatch-cross"></i><span data-text="legendCross">Crossover</span></span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="taxSvg" viewBox="0 0 640 240" role="img" aria-label="Hong Kong progressive vs standard salaries tax chart"></svg>
+      </div>
+
+      <div class="breakdown-grid">
+        <div class="bd-cell">
+          <span data-text="bdNetIncome">Net income</span>
+          <strong id="bdNetIncome" class="num" dir="ltr">HK$0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdAllowances">Total allowances</span>
+          <strong id="bdAllowances" class="num" dir="ltr">HK$0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdChargeable">Net chargeable</span>
+          <strong id="bdChargeable" class="num" dir="ltr">HK$0</strong>
+        </div>
+        <div class="bd-cell">
+          <span data-text="bdReduction">2025/26 reduction</span>
+          <strong id="bdReduction" class="num accent-text" dir="ltr">HK$0</strong>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copySummary" type="button" class="btn-secondary">
+          <svg class="btn-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span data-text="copySummary">Copy summary</span>
+        </button>
+        <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
+      </div>
+      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+    </section>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help &amp; Tax Rules</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="share" type="button" data-text="share">Share this calculator</button>
+
+    <section class="help-section">
+      <h3 data-text="settingsHeading">Calculation Options</h3>
+      <div class="rule-list">
+        <button id="optMpfToggle" type="button" class="rule-btn" aria-pressed="true" data-text="optMpfLabel"></button>
+        <button id="optReductionToggle" type="button" class="rule-btn" aria-pressed="true" data-text="optReductionLabel"></button>
+      </div>
+    </section>
+
+    <section class="help-section">
+      <h3 data-text="regionHeading">Applicable Region, Official Constants &amp; Disclaimer</h3>
+      <p data-text="regionNotice"></p>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=hk-salary-tax&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+
+  <div id="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="undoBtn" type="button" hidden data-text="undo">Undo</button>
+  </div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+// (A)-class Hong Kong-specific app: UI supports Traditional Chinese (zh-TW, incl. zh-HK/zh-MO/zh-Hant) + English (en).
+// Unsupported primary browser languages fall back to English per webapp-kit/languages.md.
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "HK Salaries Tax & Deductions",
+    "regionBadge": "HK Only",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help & Tax Rules",
+    "close": "Close",
+    "heroLabel": "Estimated final salaries tax",
+    "statusZero": "Tax-free",
+    "statusProgressive": "Progressive lower",
+    "statusStandard": "Two-tier standard lower",
+    "rateSummary": "Effective {eff}% · Marginal {marg}%",
+    "trackProgTitle": "Track A · Progressive (2%–17%)",
+    "trackProgSub": "On net chargeable HK${amt}",
+    "trackStdTitle": "Track B · Standard (15% / 16%)",
+    "trackStdSub": "On net income HK${amt}",
+    "trackStdTier2Note": "Includes 16% tier above HK$5M",
+    "trackLowerTag": "Applied",
+    "trioSavedLabel": "Saved by Deductible Trio",
+    "trioSavedValue": "HK${saved} tax saved",
+    "incomeHeading": "Annual Income & Mandatory MPF",
+    "annualIncomeLabel": "Annual gross income (HK$)",
+    "monthlyEquiv": "= HK${mo} / mo",
+    "mpfBadge": "MPF ded. −HK${mpf}",
+    "mpfOffBadge": "MPF auto-deduction off",
+    "trioHeading": "Tax-Deductible Trio (QDAP · TVC · VHIS)",
+    "trioQuotaBadge": "QDAP+TVC shared HK${used} / HK$60,000",
+    "qdapLabel": "QDAP annuity premiums",
+    "tvcLabel": "TVC MPF contributions",
+    "trioOverCapWarn": "Combined QDAP + TVC exceeds HK$60,000; capped at HK$60,000.",
+    "vhisLabel": "VHIS health premiums",
+    "vhisPersonsLabel": "Insured persons (HK$8,000 each)",
+    "vhisCapHint": "VHIS cap: HK${cap} ({n} × HK$8,000)",
+    "allowanceHeading": "2025/26 Personal & Family Allowances",
+    "statusLabel": "Filing status",
+    "statusSingle": "Single HK$132k",
+    "statusMarried": "Married HK$264k",
+    "statusSingleParent": "Single Parent HK$264k",
+    "childrenLabel": "Children (HK$130k ea)",
+    "newbornLabel": "Born this yr (+HK$130k)",
+    "parents60Label": "Parents 60+ (HK$50k ea)",
+    "parents55Label": "Parents 55–59 (HK$25k ea)",
+    "coResideLabel": "Residing together all year (+100% allowance)",
+    "chartTitle": "Dual-Track Tax Curve (Net Income vs Tax Before Reduction)",
+    "legendProg": "Progressive",
+    "legendStd": "2-Tier Std",
+    "legendCross": "Crossover",
+    "bdNetIncome": "Net income",
+    "bdAllowances": "Total allowances",
+    "bdChargeable": "Net chargeable",
+    "bdReduction": "2025/26 reduction",
+    "copySummary": "Copy summary",
+    "reset": "Reset",
+    "copied": "Tax summary copied to clipboard.",
+    "copyFallback": "Copy failed. Please select and copy from screen.",
+    "resetDone": "Inputs reset to defaults.",
+    "undo": "Undo",
+    "disclaimerShort": "Local estimate only (HK IRD 2025/26 rules). Not official tax, legal, or financial advice.",
+    "settingsHeading": "Calculation Options",
+    "optMpfLabel": "Auto-deduct mandatory MPF (5%, max HK$18,000)",
+    "optReductionLabel": "Apply 2025/26 one-off tax reduction (100%, max HK$3,000)",
+    "regionHeading": "Applicable Region, Official Constants & Disclaimer",
+    "regionNotice": "Designed strictly for Hong Kong Salaries Tax (HK, 2025/26 Year of Assessment). Official IRD constants: Progressive rates 2% / 6% / 10% / 14% / 17% on HK$50k bands; Two-tier standard rate 15% on first HK$5M net income and 16% on remainder; Basic HK$132k, Married HK$264k, Single Parent +HK$132k, Child HK$130k (+HK$130k year of birth), Dependent Parent 60+ HK$50k / 55–59 HK$25k (doubled if residing all year); MPF mandatory cap HK$18k; QDAP + TVC shared cap HK$60k; VHIS HK$8k per insured person; 2025/26 Budget 100% reduction capped at HK$3,000. For local reference only — not official tax, legal, or financial advice.",
+    "share": "Share this calculator",
+    "shareCopied": "Link copied.",
+    "shareFailed": "Unable to share or copy the link.",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "moreApps": "More apps by TaiOne ↗",
+    "moreAppsAria": "More apps by TaiOne (opens in a new tab)",
+    "feedback": "Report issue / suggestion / wish",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "summaryTemplate": "HK Salaries Tax & Deductions (2025/26)\nAnnual gross: HK${gross} · Net income: HK${net}\nAllowances: HK${allow} · Net chargeable: HK${chg}\nProgressive: HK${prog} · Two-tier standard: HK${std}\nFinal tax payable: HK${final} ({track}) · Trio saved: HK${saved}"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appTitle": "香港薪俸稅雙軌與扣稅三寶",
+    "regionBadge": "香港專用",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "稅制說明與設定",
+    "close": "關閉",
+    "heroLabel": "預計應繳薪俸稅",
+    "statusZero": "免繳稅",
+    "statusProgressive": "累進稅率較省",
+    "statusStandard": "兩級標準稅率較省",
+    "rateSummary": "實際稅率 {eff}% · 邊際稅率 {marg}%",
+    "trackProgTitle": "軌道 A · 累進稅率 (2%–17%)",
+    "trackProgSub": "按應課稅實額 HK${amt}",
+    "trackStdTitle": "軌道 B · 兩級標準稅 (15% / 16%)",
+    "trackStdSub": "按入息淨額 HK${amt}",
+    "trackStdTier2Note": "含 HK$500 萬以上 16% 稅階",
+    "trackLowerTag": "採用較低",
+    "trioSavedLabel": "扣稅三寶共省稅",
+    "trioSavedValue": "省稅 HK${saved}",
+    "incomeHeading": "年薪與強制性強積金 (MPF)",
+    "annualIncomeLabel": "全年總入息 (HK$)",
+    "monthlyEquiv": "＝ 月薪約 HK${mo}",
+    "mpfBadge": "強積金扣除 −HK${mpf}",
+    "mpfOffBadge": "未自動扣強積金",
+    "trioHeading": "扣稅三寶（QDAP 年金 · TVC 強積金 · VHIS 自願醫保）",
+    "trioQuotaBadge": "QDAP＋TVC 共用上限 HK${used} / HK$60,000",
+    "qdapLabel": "合資格延期年金保費 (QDAP)",
+    "tvcLabel": "可扣稅強積金自願供款 (TVC)",
+    "trioOverCapWarn": "QDAP 與 TVC 合計超過 HK$60,000 上限，僅可扣減 HK$60,000。",
+    "vhisLabel": "自願醫保保費 (VHIS)",
+    "vhisPersonsLabel": "受保人數（每人上限 HK$8,000）",
+    "vhisCapHint": "VHIS 扣除上限：HK${cap}（{n} × HK$8,000）",
+    "allowanceHeading": "2025/26 個人與家庭免稅額",
+    "statusLabel": "申報身份",
+    "statusSingle": "基本 HK$13.2萬",
+    "statusMarried": "已婚 HK$26.4萬",
+    "statusSingleParent": "單親 HK$26.4萬",
+    "childrenLabel": "子女（每名 HK$13萬）",
+    "newbornLabel": "本年出生（+HK$13萬）",
+    "parents60Label": "60歲+父母（HK$5萬）",
+    "parents55Label": "55–59父母（HK$2.5萬）",
+    "coResideLabel": "全年同住（父母免稅額額外加倍 +100%）",
+    "chartTitle": "雙軌應繳稅額曲線（入息淨額 vs 寬減前稅款）",
+    "legendProg": "累進稅率",
+    "legendStd": "兩級標準稅",
+    "legendCross": "黃金交叉點",
+    "bdNetIncome": "入息淨額",
+    "bdAllowances": "免稅額總計",
+    "bdChargeable": "應課稅入息實額",
+    "bdReduction": "2025/26 稅款寬減",
+    "copySummary": "複製試算摘要",
+    "reset": "重設",
+    "copied": "已複製試算摘要。",
+    "copyFallback": "複製失敗，請直接在螢幕選取複製。",
+    "resetDone": "已重設為預設值。",
+    "undo": "復原",
+    "disclaimerShort": "僅供本機試算參考（香港稅務局 2025/26 年度規則），非正式法律／稅務／財務意見。",
+    "settingsHeading": "進階計算開關",
+    "optMpfLabel": "自動扣除僱員強制性強積金（5%，上限 HK$18,000）",
+    "optReductionLabel": "套用 2025/26 年度一次性稅款寬減（100%，上限 HK$3,000）",
+    "regionHeading": "適用地區、官方常數與免責聲明",
+    "regionNotice": "本工具專為香港薪俸稅（HK，2025/26 課稅年度）設計。依香港稅務局官方常數：累進稅率以每 HK$50,000 階梯分 2% / 6% / 10% / 14% / 17%；兩級制標準稅率首 HK$5,000,000 入息淨額按 15%、餘額按 16%（系統自動取兩軌較低者）；基本免稅額 HK$132,000、已婚 HK$264,000、單親額外 HK$132,000、子女 HK$130,000（出生年度額外 +HK$130,000）、供養 60 歲或以上父母/祖父母 HK$50,000、55–59 歲 HK$25,000（全年同住享額外同等免稅額）；強積金強制供款上限 HK$18,000；QDAP 與 TVC 共用扣除上限 HK$60,000；VHIS 每名受保人上限 HK$8,000；2025/26 課稅年度 100% 稅款寬減上限 HK$3,000。僅供本機試算參考，非正式法律／稅務／財務意見。",
+    "share": "分享此計算機",
+    "shareCopied": "已複製連結。",
+    "shareFailed": "無法分享或複製連結。",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+    "moreAppsAria": "查看 TaiOne 的其他應用程式（另開分頁）",
+    "feedback": "回報問題／建議／敲碗",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "summaryTemplate": "香港薪俸稅雙軌與扣稅三寶（2025/26）\n年薪總額：HK${gross} · 入息淨額：HK${net}\n免稅額：HK${allow} · 應課稅實額：HK${chg}\n累進稅：HK${prog} · 兩級標準稅：HK${std}\n預計應繳稅款：HK${final}（{track}）· 扣稅三寶省稅：HK${saved}"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = String(tag).toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'en') return 'en';
+  if (base === 'zh') {
+    if (parts.includes('hans')) return;
+    if (parts.includes('hant') || parts.some(p => ['tw', 'hk', 'mo'].includes(p))) return 'zh-TW';
+  }
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Hong Kong Inland Revenue Department (IRD) Salaries Tax Constants — Year of Assessment 2025/26
+const IRD_2025_26 = Object.freeze({
+  yearLabel: '2025/26',
+  progressiveBands: Object.freeze([
+    Object.freeze({ limit: 50000, rate: 0.02 }),
+    Object.freeze({ limit: 50000, rate: 0.06 }),
+    Object.freeze({ limit: 50000, rate: 0.10 }),
+    Object.freeze({ limit: 50000, rate: 0.14 }),
+    Object.freeze({ limit: Infinity, rate: 0.17 })
+  ]),
+  standardTierThreshold: 5000000,
+  standardRateTier1: 0.15,
+  standardRateTier2: 0.16,
+  allowances: Object.freeze({
+    single: 132000,
+    married: 264000,
+    singleParent: 132000,
+    child: 130000,
+    newbornExtra: 130000,
+    parent60: 50000,
+    parent55: 25000
+  }),
+  deductions: Object.freeze({
+    mpfRate: 0.05,
+    mpfMinAnnualIncome: 85200,
+    mpfCap: 18000,
+    qdapTvcSharedCap: 60000,
+    vhisPerPersonCap: 8000
+  }),
+  taxReductionCap: 3000
+});
+
+function clampInt(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(n)));
+}
+
+function normalizeConfig(raw = {}) {
+  const status = ['single', 'married', 'singleParent'].includes(raw.status) ? raw.status : 'single';
+  const children = clampInt(raw.children, 0, 9, 0);
+  const newborn = clampInt(raw.newborn, 0, children, 0);
+  const parents60 = clampInt(raw.parents60, 0, 4, 0);
+  const parents55 = clampInt(raw.parents55, 0, 4, 0);
+  const coReside = Boolean(raw.coReside);
+  const annualIncome = clampInt(raw.annualIncome, 0, 20000000, 600000);
+  const qdap = clampInt(raw.qdap, 0, 200000, 0);
+  const tvc = clampInt(raw.tvc, 0, 200000, 0);
+  const vhis = clampInt(raw.vhis, 0, 100000, 0);
+  const vhisPersons = clampInt(raw.vhisPersons, 1, 6, 1);
+  const mpfAuto = raw.mpfAuto !== undefined ? Boolean(raw.mpfAuto) : true;
+  const applyReduction = raw.applyReduction !== undefined ? Boolean(raw.applyReduction) : true;
+
+  return {
+    schemaVersion: 1,
+    annualIncome,
+    status,
+    children,
+    newborn,
+    parents60,
+    parents55,
+    coReside,
+    qdap,
+    tvc,
+    vhis,
+    vhisPersons,
+    mpfAuto,
+    applyReduction
+  };
+}
+
+function computeProgressiveTax(netChargeableIncome) {
+  let remaining = Math.max(0, netChargeableIncome);
+  let total = 0;
+  let marginalRate = 0;
+  const breakdown = [];
+
+  for (const band of IRD_2025_26.progressiveBands) {
+    if (remaining <= 0) {
+      breakdown.push({ rate: band.rate, taxable: 0, tax: 0 });
+      continue;
+    }
+    const taxable = Math.min(remaining, band.limit);
+    const tax = taxable * band.rate;
+    total += tax;
+    marginalRate = band.rate;
+    breakdown.push({ rate: band.rate, taxable, tax });
+    remaining -= taxable;
+  }
+
+  return {
+    tax: Math.round(total),
+    marginalRate,
+    breakdown
+  };
+}
+
+function computeTwoTierStandardTax(netIncome) {
+  const clean = Math.max(0, netIncome);
+  const threshold = IRD_2025_26.standardTierThreshold;
+  const tier1Taxable = Math.min(clean, threshold);
+  const tier2Taxable = Math.max(0, clean - threshold);
+  const tier1Tax = tier1Taxable * IRD_2025_26.standardRateTier1;
+  const tier2Tax = tier2Taxable * IRD_2025_26.standardRateTier2;
+
+  return {
+    tax: Math.round(tier1Tax + tier2Tax),
+    tier1Taxable,
+    tier2Taxable,
+    tier1Tax: Math.round(tier1Tax),
+    tier2Tax: Math.round(tier2Tax),
+    marginalRate: clean > threshold ? IRD_2025_26.standardRateTier2 : (clean > 0 ? IRD_2025_26.standardRateTier1 : 0)
+  };
+}
+
+function computeAllowances(cfg) {
+  const A = IRD_2025_26.allowances;
+  const filingAllowance = cfg.status === 'married'
+    ? A.married
+    : cfg.status === 'singleParent'
+      ? A.single + A.singleParent
+      : A.single;
+  const childAllowance = cfg.children * A.child + cfg.newborn * A.newbornExtra;
+  const multiplier = cfg.coReside ? 2 : 1;
+  const parentAllowance = (cfg.parents60 * A.parent60 + cfg.parents55 * A.parent55) * multiplier;
+  return {
+    filingAllowance,
+    childAllowance,
+    parentAllowance,
+    totalAllowances: filingAllowance + childAllowance + parentAllowance
+  };
+}
+
+function computeDeductions(cfg) {
+  const D = IRD_2025_26.deductions;
+  const mpfDeduction = !cfg.mpfAuto || cfg.annualIncome < D.mpfMinAnnualIncome
+    ? 0
+    : Math.min(D.mpfCap, Math.round(cfg.annualIncome * D.mpfRate));
+  const qdapTvcRaw = cfg.qdap + cfg.tvc;
+  const qdapTvcClaimed = Math.min(D.qdapTvcSharedCap, qdapTvcRaw);
+  const qdapTvcRemaining = Math.max(0, D.qdapTvcSharedCap - qdapTvcRaw);
+  const qdapTvcOverCap = Math.max(0, qdapTvcRaw - D.qdapTvcSharedCap);
+
+  const vhisCap = cfg.vhisPersons * D.vhisPerPersonCap;
+  const vhisClaimed = Math.min(vhisCap, cfg.vhis);
+  const vhisRemaining = Math.max(0, vhisCap - cfg.vhis);
+  const vhisOverCap = Math.max(0, cfg.vhis - vhisCap);
+
+  return {
+    mpfDeduction,
+    qdapTvcClaimed,
+    qdapTvcRemaining,
+    qdapTvcOverCap,
+    vhisCap,
+    vhisClaimed,
+    vhisRemaining,
+    vhisOverCap,
+    trioTotalClaimed: qdapTvcClaimed + vhisClaimed,
+    totalDeductions: mpfDeduction + qdapTvcClaimed + vhisClaimed
+  };
+}
+
+function evaluateTaxCore(cfg) {
+  const deductions = computeDeductions(cfg);
+  const allowances = computeAllowances(cfg);
+  const netIncome = Math.max(0, cfg.annualIncome - deductions.totalDeductions);
+  const netChargeableIncome = Math.max(0, netIncome - allowances.totalAllowances);
+
+  const progressive = computeProgressiveTax(netChargeableIncome);
+  const standard = computeTwoTierStandardTax(netIncome);
+
+  const taxBeforeReduction = Math.min(progressive.tax, standard.tax);
+  const winningTrack = taxBeforeReduction === 0
+    ? 'zero'
+    : standard.tax < progressive.tax
+      ? 'standard'
+      : 'progressive';
+
+  const reductionAmount = cfg.applyReduction
+    ? Math.min(IRD_2025_26.taxReductionCap, taxBeforeReduction)
+    : 0;
+  const finalTax = Math.max(0, taxBeforeReduction - reductionAmount);
+
+  const effectiveRate = cfg.annualIncome > 0 ? finalTax / cfg.annualIncome : 0;
+  const marginalRate = winningTrack === 'zero'
+    ? 0
+    : winningTrack === 'standard'
+      ? standard.marginalRate
+      : progressive.marginalRate;
+
+  // Crossover net income where two-tier standard tax catches up to progressive tax
+  const tier1Crossover = 8.5 * allowances.totalAllowances + 900000;
+  const crossoverNetIncome = tier1Crossover <= IRD_2025_26.standardTierThreshold
+    ? Math.round(tier1Crossover)
+    : Math.round(17 * allowances.totalAllowances - 3200000);
+
+  return {
+    config: cfg,
+    deductions,
+    allowances,
+    netIncome,
+    netChargeableIncome,
+    progressive,
+    standard,
+    taxBeforeReduction,
+    winningTrack,
+    reductionAmount,
+    finalTax,
+    effectiveRate,
+    marginalRate,
+    crossoverNetIncome
+  };
+}
+
+function evaluateTax(rawConfig = {}) {
+  const cfg = normalizeConfig(rawConfig);
+  const result = evaluateTaxCore(cfg);
+
+  const baselineNoTrio = evaluateTaxCore({ ...cfg, qdap: 0, tvc: 0, vhis: 0 });
+  const trioTaxSaved = Math.max(0, baselineNoTrio.finalTax - result.finalTax);
+  const trioTaxSavedBeforeReduction = Math.max(0, baselineNoTrio.taxBeforeReduction - result.taxBeforeReduction);
+
+  return {
+    ...result,
+    trioTaxSaved,
+    trioTaxSavedBeforeReduction
+  };
+}
+
+function generateTrackCurve(rawConfig = {}) {
+  const cfg = normalizeConfig(rawConfig);
+  const evalNow = evaluateTaxCore(cfg);
+  const maxNet = Math.max(6500000, Math.ceil((evalNow.netIncome * 1.15) / 500000) * 500000);
+  const step = Math.max(50000, Math.round(maxNet / 80 / 50000) * 50000);
+  const points = [];
+  for (let net = 0; net <= maxNet; net += step) {
+    const netChg = Math.max(0, net - evalNow.allowances.totalAllowances);
+    const prog = computeProgressiveTax(netChg).tax;
+    const std = computeTwoTierStandardTax(net).tax;
+    points.push({ net, prog, std });
+  }
+  if (points[points.length - 1].net !== maxNet) {
+    const netChg = Math.max(0, maxNet - evalNow.allowances.totalAllowances);
+    points.push({
+      net: maxNet,
+      prog: computeProgressiveTax(netChg).tax,
+      std: computeTwoTierStandardTax(maxNet).tax
+    });
+  }
+  return {
+    maxNet,
+    crossoverNetIncome: evalNow.crossoverNetIncome,
+    currentNetIncome: evalNow.netIncome,
+    currentLowerTax: evalNow.taxBeforeReduction,
+    points
+  };
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    IRD_2025_26,
+    normalizeConfig,
+    computeProgressiveTax,
+    computeTwoTierStandardTax,
+    computeAllowances,
+    computeDeductions,
+    evaluateTax,
+    generateTrackCurve
+  };
+}
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const storageKey = 'hk-salary-tax.language';
+const stateKey = 'hk-salary-tax.state.v1';
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+const toastText = el('toastText');
+const undoBtn = el('undoBtn');
+
+const DEFAULT_STATE = Object.freeze({
+  schemaVersion: 1,
+  annualIncome: 600000,
+  status: 'single',
+  children: 0,
+  newborn: 0,
+  parents60: 0,
+  parents55: 0,
+  coReside: false,
+  qdap: 0,
+  tvc: 0,
+  vhis: 0,
+  vhisPersons: 1,
+  mpfAuto: true,
+  applyReduction: true
+});
+
+let state = loadState();
+let lastUndoSnapshot = null;
+let toastTimer = 0;
+
+function showToast(message, options = {}) {
+  if (!toast || !toastText) return;
+  const durationMs = options.durationMs ?? 1800;
+  clearTimeout(toastTimer);
+  toastText.textContent = String(message ?? '');
+  if (options.canUndo && undoBtn) {
+    undoBtn.hidden = false;
+    toast.classList.add('has-action');
+  } else if (undoBtn) {
+    undoBtn.hidden = true;
+    toast.classList.remove('has-action');
+  }
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show', 'has-action');
+    if (undoBtn) undoBtn.hidden = true;
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(stateKey);
+    if (!raw) return normalizeConfig(DEFAULT_STATE);
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return normalizeConfig(DEFAULT_STATE);
+    return normalizeConfig(parsed);
+  } catch {
+    return normalizeConfig(DEFAULT_STATE);
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(stateKey, JSON.stringify({ ...state, schemaVersion: 1 }));
+  } catch {
+    // Ignore storage quota or private mode restrictions cleanly.
+  }
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
+el('version').textContent = RELEASE;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+function formatHKD(amount) {
+  return 'HK$' + Math.round(amount).toLocaleString('en-US');
+}
+
+function formatPlainNum(amount) {
+  return Math.round(amount).toLocaleString('en-US');
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = 'ltr';
+  document.title = t.appTitle;
+  el('appTitle').textContent = t.appTitle;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+  for (const id of ['language', 'help', 'close']) {
+    const node = el(id);
+    if (node) node.setAttribute('aria-label', t[id]);
+  }
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (Object.hasOwn(t, key)) node.textContent = t[key];
+  }
+  const moreApps = el('moreApps');
+  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'hk-salary-tax', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+  render();
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(storageKey, choice);
+    else localStorage.removeItem(storageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+const shareBtn = el('share');
+if (shareBtn) {
+  shareBtn.onclick = async () => {
+    const t = messages[currentLang()];
+    const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+    const title = document.title;
+    const summary = url ? `${title} — ${url}` : title;
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share(url ? { title, text: title, url } : { title, text: title });
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(summary);
+        showToast(t.shareCopied);
+        return;
+      } catch {}
+    }
+    try {
+      const area = document.createElement('textarea');
+      area.value = summary;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.select();
+      const ok = document.execCommand('copy');
+      area.remove();
+      showToast(ok ? t.shareCopied : t.shareFailed);
+    } catch {
+      showToast(t.shareFailed);
+    }
+  };
+}
+
+function svgEl(tag, attrs = {}, text = '') {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+  if (text) node.textContent = text;
+  return node;
+}
+
+function formatAxisM(val) {
+  if (val === 0) return '0';
+  const m = val / 1000000;
+  return Number.isInteger(m) ? m + 'M' : m.toFixed(1) + 'M';
+}
+
+function renderChart(result) {
+  const svg = el('taxSvg');
+  if (!svg) return;
+  const curve = generateTrackCurve(state);
+  const W = 640;
+  const H = 240;
+  const pad = { top: 28, right: 20, bottom: 28, left: 56 };
+  const plotW = W - pad.left - pad.right;
+  const plotH = H - pad.top - pad.bottom;
+
+  const maxX = curve.maxNet;
+  const maxTax = Math.max(200000, ...curve.points.map(p => Math.max(p.prog, p.std)));
+
+  const xOf = net => pad.left + (Math.min(maxX, Math.max(0, net)) / maxX) * plotW;
+  const yOf = tax => pad.top + (1 - Math.min(maxTax, Math.max(0, tax)) / maxTax) * plotH;
+
+  const nodes = [];
+
+  // Horizontal gridlines
+  const yTicks = 4;
+  for (let i = 0; i <= yTicks; i++) {
+    const val = (maxTax * i) / yTicks;
+    const y = yOf(val);
+    nodes.push(svgEl('line', {
+      x1: pad.left, y1: y, x2: W - pad.right, y2: y,
+      stroke: '#e2e0d5', 'stroke-width': 1
+    }));
+    const label = val === 0 ? '0' : val >= 1000000 ? (val / 1000000).toFixed(1) + 'M' : Math.round(val / 1000) + 'k';
+    nodes.push(svgEl('text', {
+      x: pad.left - 8, y: y + 4,
+      'text-anchor': 'end', fill: '#5b665e', 'font-size': 11
+    }, '$' + label));
+  }
+
+  // X-axis ticks (1M steps)
+  const stepX = maxX <= 7000000 ? 1000000 : 2000000;
+  for (let val = 0; val <= maxX; val += stepX) {
+    const x = xOf(val);
+    nodes.push(svgEl('text', {
+      x, y: H - 8, 'text-anchor': 'middle', fill: '#5b665e', 'font-size': 11
+    }, formatAxisM(val)));
+  }
+
+  // HK$5M two-tier standard rate threshold vertical marker
+  if (IRD_2025_26.standardTierThreshold <= maxX) {
+    const tx = xOf(IRD_2025_26.standardTierThreshold);
+    nodes.push(svgEl('line', {
+      x1: tx, y1: pad.top, x2: tx, y2: H - pad.bottom,
+      stroke: '#c6c3b6', 'stroke-width': 1.2, 'stroke-dasharray': '3 3'
+    }));
+    nodes.push(svgEl('text', {
+      x: tx, y: 15, 'text-anchor': 'middle', fill: '#5b665e', 'font-size': 10.5, 'font-weight': 600
+    }, 'HK$5M (15%→16%)'));
+  }
+
+  // Two-Tier Standard curve (dashed amber)
+  const stdPts = curve.points.map(p => `${xOf(p.net).toFixed(1)},${yOf(p.std).toFixed(1)}`).join(' ');
+  nodes.push(svgEl('polyline', {
+    fill: 'none', stroke: '#9a5b13', 'stroke-width': 2.2, 'stroke-dasharray': '6 4',
+    'stroke-linejoin': 'round', points: stdPts
+  }));
+
+  // Progressive curve (solid sage)
+  const progPts = curve.points.map(p => `${xOf(p.net).toFixed(1)},${yOf(p.prog).toFixed(1)}`).join(' ');
+  nodes.push(svgEl('polyline', {
+    fill: 'none', stroke: '#2f5746', 'stroke-width': 2.5,
+    'stroke-linejoin': 'round', points: progPts
+  }));
+
+  // Crossover marker
+  if (curve.crossoverNetIncome > 0 && curve.crossoverNetIncome <= maxX) {
+    const crossStd = computeTwoTierStandardTax(curve.crossoverNetIncome).tax;
+    const cx = xOf(curve.crossoverNetIncome);
+    const cy = yOf(crossStd);
+    nodes.push(svgEl('circle', {
+      cx, cy, r: 4.5, fill: '#9a5b13', stroke: '#fffef9', 'stroke-width': 1.5
+    }));
+    nodes.push(svgEl('text', {
+      x: cx, y: Math.max(pad.top + 12, cy - 10),
+      'text-anchor': cx > W * 0.72 ? 'end' : 'middle',
+      fill: '#9a5b13', 'font-size': 10.5, 'font-weight': 700
+    }, '$' + (curve.crossoverNetIncome / 1000000).toFixed(2) + 'M'));
+  }
+
+  // Current net income marker
+  const curX = xOf(result.netIncome);
+  const curY = yOf(result.taxBeforeReduction);
+  nodes.push(svgEl('line', {
+    x1: curX, y1: pad.top, x2: curX, y2: H - pad.bottom,
+    stroke: '#252f28', 'stroke-width': 1.2, 'stroke-opacity': 0.35
+  }));
+  nodes.push(svgEl('circle', {
+    cx: curX, cy: curY, r: 6,
+    fill: '#fffef9', stroke: '#252f28', 'stroke-width': 2.5
+  }));
+
+  svg.replaceChildren(...nodes);
+}
+
+function render() {
+  const code = currentLang();
+  const t = messages[code];
+  const res = evaluateTax(state);
+  state = res.config;
+
+  // Hero readout
+  const pill = el('statusPill');
+  const statusMap = {
+    zero: t.statusZero,
+    progressive: t.statusProgressive,
+    standard: t.statusStandard
+  };
+  pill.dataset.status = res.winningTrack;
+  pill.textContent = statusMap[res.winningTrack];
+
+  el('finalTaxValue').textContent = formatHKD(res.finalTax);
+  el('rateSummary').textContent = t.rateSummary
+    .replace('{eff}', (res.effectiveRate * 100).toFixed(1))
+    .replace('{marg}', (res.marginalRate * 100).toFixed(0));
+
+  // Dual-track boxes
+  const progActive = res.winningTrack === 'progressive';
+  const stdActive = res.winningTrack === 'standard';
+  el('progCard').dataset.active = String(progActive);
+  el('stdCard').dataset.active = String(stdActive);
+  el('progTag').hidden = !progActive;
+  el('stdTag').hidden = !stdActive;
+
+  el('progTaxValue').textContent = formatHKD(res.progressive.tax);
+  el('progSubValue').textContent = t.trackProgSub.replace('{amt}', formatPlainNum(res.netChargeableIncome));
+  el('stdTaxValue').textContent = formatHKD(res.standard.tax);
+  el('stdSubValue').textContent = res.standard.tier2Taxable > 0
+    ? t.trackStdTier2Note
+    : t.trackStdSub.replace('{amt}', formatPlainNum(res.netIncome));
+
+  el('trioSavedValue').textContent = t.trioSavedValue.replace('{saved}', formatPlainNum(res.trioTaxSaved));
+
+  // Income & MPF badges
+  const incomeInput = el('annualIncome');
+  if (document.activeElement !== incomeInput) incomeInput.value = String(state.annualIncome);
+  el('incomeRange').value = String(Math.min(8000000, state.annualIncome));
+  el('monthlyEquiv').textContent = t.monthlyEquiv.replace('{mo}', formatPlainNum(state.annualIncome / 12));
+  el('mpfBadge').textContent = state.mpfAuto
+    ? t.mpfBadge.replace('{mpf}', formatPlainNum(res.deductions.mpfDeduction))
+    : t.mpfOffBadge;
+
+  for (const btn of document.querySelectorAll('[data-income]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.income) === state.annualIncome));
+  }
+
+  // Trio inputs & badges
+  const qdapInput = el('qdapInput');
+  if (document.activeElement !== qdapInput) qdapInput.value = String(state.qdap);
+  const tvcInput = el('tvcInput');
+  if (document.activeElement !== tvcInput) tvcInput.value = String(state.tvc);
+  const vhisInput = el('vhisInput');
+  if (document.activeElement !== vhisInput) vhisInput.value = String(state.vhis);
+
+  el('trioQuotaBadge').textContent = t.trioQuotaBadge.replace('{used}', formatPlainNum(res.deductions.qdapTvcClaimed));
+  el('trioOverCapWarn').hidden = res.deductions.qdapTvcOverCap === 0;
+  el('vhisCapHint').textContent = t.vhisCapHint
+    .replace('{cap}', formatPlainNum(res.deductions.vhisCap))
+    .replace('{n}', String(state.vhisPersons));
+
+  for (const btn of document.querySelectorAll('[data-vhis-persons]')) {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.vhisPersons) === state.vhisPersons));
+  }
+
+  // Allowances
+  for (const btn of document.querySelectorAll('[data-status]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.status === state.status));
+  }
+  el('childrenVal').textContent = String(state.children);
+  el('newbornVal').textContent = String(state.newborn);
+  el('parents60Val').textContent = String(state.parents60);
+  el('parents55Val').textContent = String(state.parents55);
+  el('coResideToggle').setAttribute('aria-pressed', String(state.coReside));
+
+  // Help options
+  el('optMpfToggle').setAttribute('aria-pressed', String(state.mpfAuto));
+  el('optReductionToggle').setAttribute('aria-pressed', String(state.applyReduction));
+
+  // Breakdown
+  el('bdNetIncome').textContent = formatHKD(res.netIncome);
+  el('bdAllowances').textContent = formatHKD(res.allowances.totalAllowances);
+  el('bdChargeable').textContent = formatHKD(res.netChargeableIncome);
+  el('bdReduction').textContent = res.reductionAmount > 0 ? '−' + formatHKD(res.reductionAmount) : 'HK$0';
+
+  renderChart(res);
+}
+
+function patchState(patch) {
+  state = normalizeConfig({ ...state, ...patch });
+  saveState();
+  render();
+}
+
+// Income events
+el('incomeDown').onclick = () => patchState({ annualIncome: Math.max(0, state.annualIncome - 20000) });
+el('incomeUp').onclick = () => patchState({ annualIncome: state.annualIncome + 20000 });
+el('annualIncome').oninput = () => {
+  const v = Number(el('annualIncome').value);
+  if (Number.isFinite(v) && v >= 0) patchState({ annualIncome: v });
+};
+el('annualIncome').onblur = () => { el('annualIncome').value = String(state.annualIncome); };
+el('incomeRange').oninput = () => patchState({ annualIncome: Number(el('incomeRange').value) });
+
+for (const btn of document.querySelectorAll('[data-income]')) {
+  btn.onclick = () => patchState({ annualIncome: Number(btn.dataset.income) });
+}
+
+// Trio events
+el('qdapDown').onclick = () => patchState({ qdap: Math.max(0, state.qdap - 5000) });
+el('qdapUp').onclick = () => patchState({ qdap: state.qdap + 5000 });
+el('qdapInput').oninput = () => {
+  const v = Number(el('qdapInput').value);
+  if (Number.isFinite(v) && v >= 0) patchState({ qdap: v });
+};
+el('qdapInput').onblur = () => { el('qdapInput').value = String(state.qdap); };
+
+el('tvcDown').onclick = () => patchState({ tvc: Math.max(0, state.tvc - 5000) });
+el('tvcUp').onclick = () => patchState({ tvc: state.tvc + 5000 });
+el('tvcInput').oninput = () => {
+  const v = Number(el('tvcInput').value);
+  if (Number.isFinite(v) && v >= 0) patchState({ tvc: v });
+};
+el('tvcInput').onblur = () => { el('tvcInput').value = String(state.tvc); };
+
+el('vhisDown').onclick = () => patchState({ vhis: Math.max(0, state.vhis - 1000) });
+el('vhisUp').onclick = () => patchState({ vhis: state.vhis + 1000 });
+el('vhisInput').oninput = () => {
+  const v = Number(el('vhisInput').value);
+  if (Number.isFinite(v) && v >= 0) patchState({ vhis: v });
+};
+el('vhisInput').onblur = () => { el('vhisInput').value = String(state.vhis); };
+
+for (const btn of document.querySelectorAll('[data-vhis-persons]')) {
+  btn.onclick = () => patchState({ vhisPersons: Number(btn.dataset.vhisPersons) });
+}
+
+// Allowance events
+for (const btn of document.querySelectorAll('[data-status]')) {
+  btn.onclick = () => patchState({ status: btn.dataset.status });
+}
+
+el('childrenDown').onclick = () => patchState({ children: Math.max(0, state.children - 1) });
+el('childrenUp').onclick = () => patchState({ children: state.children + 1 });
+el('newbornDown').onclick = () => patchState({ newborn: Math.max(0, state.newborn - 1) });
+el('newbornUp').onclick = () => {
+  const nextChildren = Math.max(state.children, state.newborn + 1);
+  patchState({ children: Math.min(9, nextChildren), newborn: Math.min(9, state.newborn + 1) });
+};
+el('parents60Down').onclick = () => patchState({ parents60: Math.max(0, state.parents60 - 1) });
+el('parents60Up').onclick = () => patchState({ parents60: state.parents60 + 1 });
+el('parents55Down').onclick = () => patchState({ parents55: Math.max(0, state.parents55 - 1) });
+el('parents55Up').onclick = () => patchState({ parents55: state.parents55 + 1 });
+el('coResideToggle').onclick = () => patchState({ coReside: !state.coReside });
+
+// Help toggles
+el('optMpfToggle').onclick = () => patchState({ mpfAuto: !state.mpfAuto });
+el('optReductionToggle').onclick = () => patchState({ applyReduction: !state.applyReduction });
+
+// Copy summary & Reset with Undo
+el('copySummary').onclick = async () => {
+  const t = messages[currentLang()];
+  const res = evaluateTax(state);
+  const trackLabel = res.winningTrack === 'standard'
+    ? t.statusStandard
+    : res.winningTrack === 'progressive'
+      ? t.statusProgressive
+      : t.statusZero;
+  const text = t.summaryTemplate
+    .replace('{gross}', formatPlainNum(state.annualIncome))
+    .replace('{net}', formatPlainNum(res.netIncome))
+    .replace('{allow}', formatPlainNum(res.allowances.totalAllowances))
+    .replace('{chg}', formatPlainNum(res.netChargeableIncome))
+    .replace('{prog}', formatPlainNum(res.progressive.tax))
+    .replace('{std}', formatPlainNum(res.standard.tax))
+    .replace('{final}', formatPlainNum(res.finalTax))
+    .replace('{track}', trackLabel)
+    .replace('{saved}', formatPlainNum(res.trioTaxSaved));
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(t.copied);
+      return;
+    } catch {}
+  }
+  try {
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.append(area);
+    area.select();
+    const ok = document.execCommand('copy');
+    area.remove();
+    showToast(ok ? t.copied : t.copyFallback);
+  } catch {
+    showToast(t.copyFallback);
+  }
+};
+
+el('resetBtn').onclick = () => {
+  lastUndoSnapshot = { ...state };
+  state = normalizeConfig(DEFAULT_STATE);
+  saveState();
+  render();
+  showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
+};
+
+undoBtn.onclick = () => {
+  if (!lastUndoSnapshot) return;
+  state = normalizeConfig(lastUndoSnapshot);
+  lastUndoSnapshot = null;
+  saveState();
+  render();
+  clearTimeout(toastTimer);
+  toast.classList.remove('show', 'has-action');
+  undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+};
+
+// Global keyboard shortcut '?' to open Help when not typing in an input
+document.addEventListener('keydown', event => {
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+  }
+});
+
+window.addEventListener('error', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+window.addEventListener('unhandledrejection', () => {
+  showToast('Unexpected error. Use Reset if display looks wrong.', { durationMs: 3000 });
+});
+
+translate();
+</script>
+</body>
+</html>
