@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en">
+<html data-region="HK" lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
   <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="HK Salaries Tax &amp; Deductions — offline Hong Kong 2025/26 IRD progressive vs two-tier standard rate (15%/16%) calculator with allowances and QDAP/TVC/VHIS deductions.">
+  <meta name="description" content="HK Salaries Tax &amp; Deductions — offline Hong Kong 2026/27 &amp; 2025/26 IRD progressive vs two-tier standard rate (15%/16%) calculator with allowances and QDAP/TVC/VHIS deductions.">
   <meta property="og:type" content="website">
   <meta property="og:title" content="HK Salaries Tax &amp; Deductions">
   <meta property="og:description" content="Compare Hong Kong IRD progressive rates (2%-17%) vs two-tier standard rates (15%/16%) and simulate QDAP/TVC/VHIS tax savings offline.">
@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./calc-kit.js"></script>
+  <script defer src="./calc-descriptor.js"></script>
   <script defer src="./calc.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
@@ -39,20 +41,29 @@
         </span>
       </div>
       <div class="top-actions">
-        <select id="language" aria-label="Language"></select>
         <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
       </div>
     </header>
 
+    <p id="reviewDueBanner" class="warn-note" role="status" hidden></p>
+
     <section class="card hero-card" aria-live="polite">
+      <div class="hero-top-row">
+        <div class="year-switch" role="group" aria-label="Year of assessment">
+          <button type="button" class="pill-sm" data-tax-year="2026/27" aria-pressed="true" data-text="taxYear2026">2026/27 (Current)</button>
+          <button type="button" class="pill-sm" data-tax-year="2025/26" aria-pressed="false" data-text="taxYear2025">2025/26 (Final)</button>
+        </div>
+        <span id="statusPill" class="status-pill" data-status="progressive">Progressive lower</span>
+      </div>
       <div class="hero-head">
         <span class="label" data-text="heroLabel">Estimated final salaries tax</span>
-        <span id="statusPill" class="status-pill" data-status="progressive">Progressive lower</span>
       </div>
       <div class="hero-metric">
         <output id="finalTaxValue" dir="ltr">HK$0</output>
         <span id="rateSummary" class="sub-metric num"></span>
       </div>
+      <p id="reductionNote" class="muted num reduction-note"></p>
+      <p id="inputErrorNote" class="warn-note" role="alert" hidden></p>
       <div class="track-grid">
         <div id="progCard" class="track-box" data-active="true">
           <div class="track-top">
@@ -151,20 +162,20 @@
       <div class="divider"></div>
 
       <div class="section-head">
-        <h2 class="section-title" data-text="allowanceHeading">2025/26 Personal &amp; Family Allowances</h2>
+        <h2 id="allowanceHeading" class="section-title">2026/27 Personal &amp; Family Allowances</h2>
       </div>
       <div class="field">
         <span class="label" data-text="statusLabel">Filing status</span>
         <div class="status-grid" role="group">
-          <button type="button" class="seg-btn" data-status="single" data-text="statusSingle">Single HK$132k</button>
-          <button type="button" class="seg-btn" data-status="married" data-text="statusMarried">Married HK$264k</button>
-          <button type="button" class="seg-btn" data-status="singleParent" data-text="statusSingleParent">Single Parent HK$264k</button>
+          <button type="button" class="seg-btn" data-status="single">Single HK$145k</button>
+          <button type="button" class="seg-btn" data-status="married">Married HK$290k</button>
+          <button type="button" class="seg-btn" data-status="singleParent">Single Parent HK$290k</button>
         </div>
       </div>
 
       <div class="count-grid">
         <div class="count-cell">
-          <span class="label" data-text="childrenLabel">Children (HK$130k ea)</span>
+          <span id="childrenLabel" class="label">Children (HK$140k ea)</span>
           <div class="mini-stepper">
             <button id="childrenDown" type="button" aria-label="-1">−</button>
             <output id="childrenVal" class="num">0</output>
@@ -172,7 +183,7 @@
           </div>
         </div>
         <div class="count-cell">
-          <span class="label" data-text="newbornLabel">Born this yr (+HK$130k)</span>
+          <span id="newbornLabel" class="label">Newborn extra (+HK$140k)</span>
           <div class="mini-stepper">
             <button id="newbornDown" type="button" aria-label="-1">−</button>
             <output id="newbornVal" class="num">0</output>
@@ -180,7 +191,7 @@
           </div>
         </div>
         <div class="count-cell">
-          <span class="label" data-text="parents60Label">Parents 60+ (HK$50k ea)</span>
+          <span id="parents60Label" class="label">Parents 60+ (HK$55k ea)</span>
           <div class="mini-stepper">
             <button id="parents60Down" type="button" aria-label="-1">−</button>
             <output id="parents60Val" class="num">0</output>
@@ -188,7 +199,7 @@
           </div>
         </div>
         <div class="count-cell">
-          <span class="label" data-text="parents55Label">Parents 55–59 (HK$25k ea)</span>
+          <span id="parents55Label" class="label">Parents 55–59 (HK$27.5k ea)</span>
           <div class="mini-stepper">
             <button id="parents55Down" type="button" aria-label="-1">−</button>
             <output id="parents55Val" class="num">0</output>
@@ -196,6 +207,7 @@
           </div>
         </div>
       </div>
+      <p id="newbornNote2026" class="muted note-tight" data-text="newbornNote2026"></p>
 
       <button id="coResideToggle" type="button" class="toggle-btn" aria-pressed="false" data-text="coResideLabel">
         Residing together all year (+100% allowance)
@@ -230,7 +242,7 @@
           <strong id="bdChargeable" class="num" dir="ltr">HK$0</strong>
         </div>
         <div class="bd-cell">
-          <span data-text="bdReduction">2025/26 reduction</span>
+          <span id="bdReductionLabel">2026/27 reduction</span>
           <strong id="bdReduction" class="num accent-text" dir="ltr">HK$0</strong>
         </div>
       </div>
@@ -242,7 +254,7 @@
         </button>
         <button id="resetBtn" type="button" class="btn-ghost" data-text="reset">Reset</button>
       </div>
-      <p id="disclaimerShort" class="disclaimer" data-text="disclaimerShort"></p>
+      <p id="disclaimerShort" class="disclaimer"></p>
     </section>
   </main>
 
@@ -251,6 +263,7 @@
       <h2 id="guide" data-text="help">Help &amp; Tax Rules</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
+    <select id="language" aria-label="Language"></select>
 
     <button id="share" type="button" data-text="share">Share this calculator</button>
 
@@ -258,7 +271,7 @@
       <h3 data-text="settingsHeading">Calculation Options</h3>
       <div class="rule-list">
         <button id="optMpfToggle" type="button" class="rule-btn" aria-pressed="true" data-text="optMpfLabel"></button>
-        <button id="optReductionToggle" type="button" class="rule-btn" aria-pressed="true" data-text="optReductionLabel"></button>
+        <button id="optReductionToggle" type="button" class="rule-btn" aria-pressed="true"></button>
       </div>
     </section>
 

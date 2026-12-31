@@ -11,6 +11,7 @@ const undoBtn = el('undoBtn');
 
 const DEFAULT_STATE = Object.freeze({
   schemaVersion: 1,
+  taxYear: DEFAULT_TAX_YEAR,
   annualIncome: 600000,
   status: 'single',
   children: 0,
@@ -27,8 +28,18 @@ const DEFAULT_STATE = Object.freeze({
 });
 
 let state = loadState();
+let rawFields = syncRawFields(state);
 let lastUndoSnapshot = null;
 let toastTimer = 0;
+
+function syncRawFields(cfg) {
+  return {
+    annualIncome: String(cfg.annualIncome),
+    qdap: String(cfg.qdap),
+    tvc: String(cfg.tvc),
+    vhis: String(cfg.vhis)
+  };
+}
 
 function showToast(message, options = {}) {
   if (!toast || !toastText) return;
@@ -92,6 +103,16 @@ function formatHKD(amount) {
 
 function formatPlainNum(amount) {
   return Math.round(amount).toLocaleString('en-US');
+}
+
+function formatCompactAllowance(amount, code) {
+  if (code === 'zh-TW') {
+    const wan = amount / 10000;
+    const text = Number.isInteger(wan) ? String(wan) : String(+wan.toFixed(2));
+    return text + '萬';
+  }
+  const k = amount / 1000;
+  return (Number.isInteger(k) ? String(k) : String(+k.toFixed(1))) + 'k';
 }
 
 function translate() {
@@ -194,6 +215,7 @@ function formatAxisM(val) {
 function renderChart(result) {
   const svg = el('taxSvg');
   if (!svg) return;
+  const yearCfg = getYearConstants(state.taxYear);
   const curve = generateTrackCurve(state);
   const W = 640;
   const H = 240;
@@ -225,7 +247,7 @@ function renderChart(result) {
     }, '$' + label));
   }
 
-  // X-axis ticks (1M steps)
+  // X-axis ticks
   const stepX = maxX <= 7000000 ? 1000000 : 2000000;
   for (let val = 0; val <= maxX; val += stepX) {
     const x = xOf(val);
@@ -235,8 +257,8 @@ function renderChart(result) {
   }
 
   // HK$5M two-tier standard rate threshold vertical marker
-  if (IRD_2025_26.standardTierThreshold <= maxX) {
-    const tx = xOf(IRD_2025_26.standardTierThreshold);
+  if (yearCfg.standardTierThreshold <= maxX) {
+    const tx = xOf(yearCfg.standardTierThreshold);
     nodes.push(svgEl('line', {
       x1: tx, y1: pad.top, x2: tx, y2: H - pad.bottom,
       stroke: '#c6c3b6', 'stroke-width': 1.2, 'stroke-dasharray': '3 3'
@@ -262,7 +284,7 @@ function renderChart(result) {
 
   // Crossover marker
   if (curve.crossoverNetIncome > 0 && curve.crossoverNetIncome <= maxX) {
-    const crossStd = computeTwoTierStandardTax(curve.crossoverNetIncome).tax;
+    const crossStd = computeTwoTierStandardTax(curve.crossoverNetIncome, state.taxYear).tax;
     const cx = xOf(curve.crossoverNetIncome);
     const cy = yOf(crossStd);
     nodes.push(svgEl('circle', {
@@ -275,127 +297,265 @@ function renderChart(result) {
     }, '$' + (curve.crossoverNetIncome / 1000000).toFixed(2) + 'M'));
   }
 
-  // Current net income marker
-  const curX = xOf(result.netIncome);
-  const curY = yOf(result.taxBeforeReduction);
-  nodes.push(svgEl('line', {
-    x1: curX, y1: pad.top, x2: curX, y2: H - pad.bottom,
-    stroke: '#252f28', 'stroke-width': 1.2, 'stroke-opacity': 0.35
-  }));
-  nodes.push(svgEl('circle', {
-    cx: curX, cy: curY, r: 6,
-    fill: '#fffef9', stroke: '#252f28', 'stroke-width': 2.5
-  }));
+  // Current net income marker (only when calculation is valid)
+  if (result && result.valid) {
+    const curX = xOf(result.netIncome);
+    const curY = yOf(result.taxBeforeReduction);
+    nodes.push(svgEl('line', {
+      x1: curX, y1: pad.top, x2: curX, y2: H - pad.bottom,
+      stroke: '#252f28', 'stroke-width': 1.2, 'stroke-opacity': 0.35
+    }));
+    nodes.push(svgEl('circle', {
+      cx: curX, cy: curY, r: 6,
+      fill: '#fffef9', stroke: '#252f28', 'stroke-width': 2.5
+    }));
+  }
 
   svg.replaceChildren(...nodes);
+}
+
+function fieldDisplayName(fieldId, t) {
+  const map = {
+    annualIncome: t.fieldAnnualIncome,
+    qdap: t.fieldQdap,
+    tvc: t.fieldTvc,
+    vhis: t.fieldVhis
+  };
+  return map[fieldId] || t.fieldDefault;
+}
+
+function renderYearLabels(code, t) {
+  const year = state.taxYear;
+  const A = getYearConstants(year).allowances;
+  for (const btn of document.querySelectorAll('[data-tax-year]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.taxYear === year));
+  }
+  el('allowanceHeading').textContent = t.allowanceHeading.replace('{year}', year);
+  el('bdReductionLabel').textContent = t.bdReduction.replace('{year}', year);
+  el('disclaimerShort').textContent = t.disclaimerShort.replace('{year}', year);
+
+  const statusMap = {
+    single: ['statusSingle', A.single],
+    married: ['statusMarried', A.married],
+    singleParent: ['statusSingleParent', A.single + A.singleParent]
+  };
+  for (const btn of document.querySelectorAll('[data-status]')) {
+    const entry = statusMap[btn.dataset.status];
+    if (entry) {
+      btn.textContent = t[entry[0]].replace('{amt}', formatCompactAllowance(entry[1], code));
+    }
+    btn.setAttribute('aria-pressed', String(btn.dataset.status === state.status));
+  }
+  el('childrenLabel').textContent = t.childrenLabel.replace('{amt}', formatCompactAllowance(A.child, code));
+  el('newbornLabel').textContent = t.newbornLabel.replace('{amt}', formatCompactAllowance(A.newbornExtra, code));
+  el('parents60Label').textContent = t.parents60Label.replace('{amt}', formatCompactAllowance(A.parent60, code));
+  el('parents55Label').textContent = t.parents55Label.replace('{amt}', formatCompactAllowance(A.parent55, code));
+  el('newbornNote2026').hidden = year !== '2026/27';
+
+  const optRed = el('optReductionToggle');
+  if (year === '2026/27') {
+    optRed.textContent = t.optReductionNA;
+    optRed.disabled = true;
+    optRed.setAttribute('aria-pressed', 'false');
+  } else {
+    optRed.textContent = t.optReductionLabel;
+    optRed.disabled = false;
+    optRed.setAttribute('aria-pressed', String(state.applyReduction));
+  }
 }
 
 function render() {
   const code = currentLang();
   const t = messages[code];
-  const res = evaluateTax(state);
-  state = res.config;
+  renderYearLabels(code, t);
 
-  // Hero readout
-  const pill = el('statusPill');
-  const statusMap = {
-    zero: t.statusZero,
-    progressive: t.statusProgressive,
-    standard: t.statusStandard
-  };
-  pill.dataset.status = res.winningTrack;
-  pill.textContent = statusMap[res.winningTrack];
+  const strictRes = evaluateTaxStrict({
+    ...state,
+    annualIncome: rawFields.annualIncome,
+    qdap: rawFields.qdap,
+    tvc: rawFields.tvc,
+    vhis: rawFields.vhis
+  });
 
-  el('finalTaxValue').textContent = formatHKD(res.finalTax);
-  el('rateSummary').textContent = t.rateSummary
-    .replace('{eff}', (res.effectiveRate * 100).toFixed(1))
-    .replace('{marg}', (res.marginalRate * 100).toFixed(0));
+  const reviewBanner = el('reviewDueBanner');
+  if (strictRes.reviewNotice?.overdue) {
+    reviewBanner.textContent = t.reviewDueNotice.replace('{date}', strictRes.reviewNotice.reviewDue);
+    reviewBanner.hidden = false;
+  } else {
+    reviewBanner.hidden = true;
+  }
 
-  // Dual-track boxes
-  const progActive = res.winningTrack === 'progressive';
-  const stdActive = res.winningTrack === 'standard';
-  el('progCard').dataset.active = String(progActive);
-  el('stdCard').dataset.active = String(stdActive);
-  el('progTag').hidden = !progActive;
-  el('stdTag').hidden = !stdActive;
+  // Keep synced input values only when not actively typing them
+  for (const [field, id] of [
+    ['annualIncome', 'annualIncome'],
+    ['qdap', 'qdapInput'],
+    ['tvc', 'tvcInput'],
+    ['vhis', 'vhisInput']
+  ]) {
+    const inputEl = el(id);
+    if (document.activeElement !== inputEl) inputEl.value = rawFields[field];
+  }
 
-  el('progTaxValue').textContent = formatHKD(res.progressive.tax);
-  el('progSubValue').textContent = t.trackProgSub.replace('{amt}', formatPlainNum(res.netChargeableIncome));
-  el('stdTaxValue').textContent = formatHKD(res.standard.tax);
-  el('stdSubValue').textContent = res.standard.tier2Taxable > 0
-    ? t.trackStdTier2Note
-    : t.trackStdSub.replace('{amt}', formatPlainNum(res.netIncome));
-
-  el('trioSavedValue').textContent = t.trioSavedValue.replace('{saved}', formatPlainNum(res.trioTaxSaved));
-
-  // Income & MPF badges
-  const incomeInput = el('annualIncome');
-  if (document.activeElement !== incomeInput) incomeInput.value = String(state.annualIncome);
-  el('incomeRange').value = String(Math.min(8000000, state.annualIncome));
-  el('monthlyEquiv').textContent = t.monthlyEquiv.replace('{mo}', formatPlainNum(state.annualIncome / 12));
-  el('mpfBadge').textContent = state.mpfAuto
-    ? t.mpfBadge.replace('{mpf}', formatPlainNum(res.deductions.mpfDeduction))
-    : t.mpfOffBadge;
+  // Sync slider anchor strictly to last accepted legal annualIncome (HK-SALARY-TAX-P1-001)
+  syncAmountRange(el('incomeRange'), state.annualIncome, 0, 8000000, 10000);
 
   for (const btn of document.querySelectorAll('[data-income]')) {
-    btn.setAttribute('aria-pressed', String(Number(btn.dataset.income) === state.annualIncome));
+    btn.setAttribute('aria-pressed', String(strictRes.valid && Number(btn.dataset.income) === state.annualIncome));
   }
-
-  // Trio inputs & badges
-  const qdapInput = el('qdapInput');
-  if (document.activeElement !== qdapInput) qdapInput.value = String(state.qdap);
-  const tvcInput = el('tvcInput');
-  if (document.activeElement !== tvcInput) tvcInput.value = String(state.tvc);
-  const vhisInput = el('vhisInput');
-  if (document.activeElement !== vhisInput) vhisInput.value = String(state.vhis);
-
-  el('trioQuotaBadge').textContent = t.trioQuotaBadge.replace('{used}', formatPlainNum(res.deductions.qdapTvcClaimed));
-  el('trioOverCapWarn').hidden = res.deductions.qdapTvcOverCap === 0;
-  el('vhisCapHint').textContent = t.vhisCapHint
-    .replace('{cap}', formatPlainNum(res.deductions.vhisCap))
-    .replace('{n}', String(state.vhisPersons));
-
   for (const btn of document.querySelectorAll('[data-vhis-persons]')) {
     btn.setAttribute('aria-pressed', String(Number(btn.dataset.vhisPersons) === state.vhisPersons));
-  }
-
-  // Allowances
-  for (const btn of document.querySelectorAll('[data-status]')) {
-    btn.setAttribute('aria-pressed', String(btn.dataset.status === state.status));
   }
   el('childrenVal').textContent = String(state.children);
   el('newbornVal').textContent = String(state.newborn);
   el('parents60Val').textContent = String(state.parents60);
   el('parents55Val').textContent = String(state.parents55);
   el('coResideToggle').setAttribute('aria-pressed', String(state.coReside));
-
-  // Help options
   el('optMpfToggle').setAttribute('aria-pressed', String(state.mpfAuto));
-  el('optReductionToggle').setAttribute('aria-pressed', String(state.applyReduction));
+
+  const pill = el('statusPill');
+  const errNote = el('inputErrorNote');
+  const copyBtn = el('copySummary');
+
+  if (!strictRes.valid) {
+    pill.dataset.status = 'zero';
+    pill.textContent = t.statusInvalid;
+    el('finalTaxValue').textContent = '—';
+    el('rateSummary').textContent = '';
+    el('reductionNote').textContent = '';
+    errNote.textContent = t.invalidInputMsg.replace('{field}', fieldDisplayName(strictRes.errorField, t));
+    errNote.hidden = false;
+    el('progCard').dataset.active = 'false';
+    el('stdCard').dataset.active = 'false';
+    el('progTag').hidden = true;
+    el('stdTag').hidden = true;
+    el('progTaxValue').textContent = '—';
+    el('stdTaxValue').textContent = '—';
+    el('progSubValue').textContent = '';
+    el('stdSubValue').textContent = '';
+    el('trioSavedValue').textContent = '—';
+    el('monthlyEquiv').textContent = '';
+    el('mpfBadge').textContent = '';
+    el('bdNetIncome').textContent = '—';
+    el('bdAllowances').textContent = '—';
+    el('bdChargeable').textContent = '—';
+    el('bdReduction').textContent = '—';
+    el('trioOverCapWarn').hidden = true;
+    copyBtn.disabled = true;
+    renderChart(null);
+    return;
+  }
+
+  errNote.hidden = true;
+  copyBtn.disabled = false;
+  state = strictRes.config;
+
+  const statusMap = {
+    zero: t.statusZero,
+    progressive: t.statusProgressive,
+    standard: t.statusStandard
+  };
+  pill.dataset.status = strictRes.winningTrack;
+  pill.textContent = statusMap[strictRes.winningTrack];
+
+  el('finalTaxValue').textContent = formatHKD(strictRes.finalTax);
+  el('rateSummary').textContent = t.rateSummary
+    .replace('{eff}', (strictRes.effectiveRate * 100).toFixed(1))
+    .replace('{marg}', (strictRes.marginalRate * 100).toFixed(0));
+
+  const redNote = el('reductionNote');
+  if (state.taxYear === '2026/27') {
+    redNote.textContent = t.reductionNone2026;
+  } else if (strictRes.reductionAmount > 0) {
+    redNote.textContent = t.reductionNote
+      .replace('{before}', formatPlainNum(strictRes.taxBeforeReduction))
+      .replace('{red}', formatPlainNum(strictRes.reductionAmount));
+  } else {
+    redNote.textContent = '';
+  }
+
+  // Dual-track boxes
+  const progActive = strictRes.winningTrack === 'progressive';
+  const stdActive = strictRes.winningTrack === 'standard';
+  el('progCard').dataset.active = String(progActive);
+  el('stdCard').dataset.active = String(stdActive);
+  el('progTag').hidden = !progActive;
+  el('stdTag').hidden = !stdActive;
+
+  el('progTaxValue').textContent = formatHKD(strictRes.progressive.tax);
+  el('progSubValue').textContent = t.trackProgSub.replace('{amt}', formatPlainNum(strictRes.netChargeableIncome));
+  el('stdTaxValue').textContent = formatHKD(strictRes.standard.tax);
+  el('stdSubValue').textContent = strictRes.standard.tier2Taxable > 0
+    ? t.trackStdTier2Note
+    : t.trackStdSub.replace('{amt}', formatPlainNum(strictRes.netIncome));
+
+  el('trioSavedValue').textContent = t.trioSavedValue.replace('{saved}', formatPlainNum(strictRes.trioTaxSaved));
+
+  // Income & MPF badges
+  el('monthlyEquiv').textContent = t.monthlyEquiv.replace('{mo}', formatPlainNum(state.annualIncome / 12));
+  el('mpfBadge').textContent = state.mpfAuto
+    ? t.mpfBadge.replace('{mpf}', formatPlainNum(strictRes.deductions.mpfDeduction))
+    : t.mpfOffBadge;
+
+  // Trio badges with remaining quota
+  el('trioQuotaBadge').textContent = t.trioQuotaBadge
+    .replace('{used}', formatPlainNum(strictRes.deductions.qdapTvcClaimed))
+    .replace('{rem}', formatPlainNum(strictRes.deductions.qdapTvcRemaining));
+  el('trioOverCapWarn').hidden = strictRes.deductions.qdapTvcOverCap === 0;
+  el('vhisCapHint').textContent = t.vhisCapHint
+    .replace('{cap}', formatPlainNum(strictRes.deductions.vhisCap))
+    .replace('{n}', String(state.vhisPersons))
+    .replace('{rem}', formatPlainNum(strictRes.deductions.vhisRemaining));
 
   // Breakdown
-  el('bdNetIncome').textContent = formatHKD(res.netIncome);
-  el('bdAllowances').textContent = formatHKD(res.allowances.totalAllowances);
-  el('bdChargeable').textContent = formatHKD(res.netChargeableIncome);
-  el('bdReduction').textContent = res.reductionAmount > 0 ? '−' + formatHKD(res.reductionAmount) : 'HK$0';
+  el('bdNetIncome').textContent = formatHKD(strictRes.netIncome);
+  el('bdAllowances').textContent = formatHKD(strictRes.allowances.totalAllowances);
+  el('bdChargeable').textContent = formatHKD(strictRes.netChargeableIncome);
+  el('bdReduction').textContent = strictRes.reductionAmount > 0 ? '−' + formatHKD(strictRes.reductionAmount) : 'HK$0';
 
-  renderChart(res);
+  renderChart(strictRes);
 }
 
 function patchState(patch) {
   state = normalizeConfig({ ...state, ...patch });
+  for (const field of ['annualIncome', 'qdap', 'tvc', 'vhis']) {
+    if (Object.hasOwn(patch, field)) rawFields[field] = String(state[field]);
+  }
   saveState();
   render();
+}
+
+function bindNumericInput(id, field) {
+  const inputEl = el(id);
+  inputEl.oninput = () => {
+    rawFields[field] = inputEl.value;
+    const probe = evaluateTaxStrict({
+      ...state,
+      annualIncome: rawFields.annualIncome,
+      qdap: rawFields.qdap,
+      tvc: rawFields.tvc,
+      vhis: rawFields.vhis
+    });
+    if (probe.valid) {
+      state = probe.config;
+      saveState();
+    }
+    render();
+  };
+  inputEl.onblur = () => {
+    rawFields[field] = inputEl.value;
+    render();
+  };
+}
+
+// Year switch
+for (const btn of document.querySelectorAll('[data-tax-year]')) {
+  btn.onclick = () => patchState({ taxYear: btn.dataset.taxYear });
 }
 
 // Income events
 el('incomeDown').onclick = () => patchState({ annualIncome: Math.max(0, state.annualIncome - 20000) });
 el('incomeUp').onclick = () => patchState({ annualIncome: state.annualIncome + 20000 });
-el('annualIncome').oninput = () => {
-  const v = Number(el('annualIncome').value);
-  if (Number.isFinite(v) && v >= 0) patchState({ annualIncome: v });
-};
-el('annualIncome').onblur = () => { el('annualIncome').value = String(state.annualIncome); };
+bindNumericInput('annualIncome', 'annualIncome');
 el('incomeRange').oninput = () => patchState({ annualIncome: Number(el('incomeRange').value) });
 
 for (const btn of document.querySelectorAll('[data-income]')) {
@@ -405,27 +565,15 @@ for (const btn of document.querySelectorAll('[data-income]')) {
 // Trio events
 el('qdapDown').onclick = () => patchState({ qdap: Math.max(0, state.qdap - 5000) });
 el('qdapUp').onclick = () => patchState({ qdap: state.qdap + 5000 });
-el('qdapInput').oninput = () => {
-  const v = Number(el('qdapInput').value);
-  if (Number.isFinite(v) && v >= 0) patchState({ qdap: v });
-};
-el('qdapInput').onblur = () => { el('qdapInput').value = String(state.qdap); };
+bindNumericInput('qdapInput', 'qdap');
 
 el('tvcDown').onclick = () => patchState({ tvc: Math.max(0, state.tvc - 5000) });
 el('tvcUp').onclick = () => patchState({ tvc: state.tvc + 5000 });
-el('tvcInput').oninput = () => {
-  const v = Number(el('tvcInput').value);
-  if (Number.isFinite(v) && v >= 0) patchState({ tvc: v });
-};
-el('tvcInput').onblur = () => { el('tvcInput').value = String(state.tvc); };
+bindNumericInput('tvcInput', 'tvc');
 
 el('vhisDown').onclick = () => patchState({ vhis: Math.max(0, state.vhis - 1000) });
 el('vhisUp').onclick = () => patchState({ vhis: state.vhis + 1000 });
-el('vhisInput').oninput = () => {
-  const v = Number(el('vhisInput').value);
-  if (Number.isFinite(v) && v >= 0) patchState({ vhis: v });
-};
-el('vhisInput').onblur = () => { el('vhisInput').value = String(state.vhis); };
+bindNumericInput('vhisInput', 'vhis');
 
 for (const btn of document.querySelectorAll('[data-vhis-persons]')) {
   btn.onclick = () => patchState({ vhisPersons: Number(btn.dataset.vhisPersons) });
@@ -451,18 +599,29 @@ el('coResideToggle').onclick = () => patchState({ coReside: !state.coReside });
 
 // Help toggles
 el('optMpfToggle').onclick = () => patchState({ mpfAuto: !state.mpfAuto });
-el('optReductionToggle').onclick = () => patchState({ applyReduction: !state.applyReduction });
+el('optReductionToggle').onclick = () => {
+  if (state.taxYear === '2026/27') return;
+  patchState({ applyReduction: !state.applyReduction });
+};
 
 // Copy summary & Reset with Undo
 el('copySummary').onclick = async () => {
   const t = messages[currentLang()];
-  const res = evaluateTax(state);
+  const res = evaluateTaxStrict({
+    ...state,
+    annualIncome: rawFields.annualIncome,
+    qdap: rawFields.qdap,
+    tvc: rawFields.tvc,
+    vhis: rawFields.vhis
+  });
+  if (!res.valid) return;
   const trackLabel = res.winningTrack === 'standard'
     ? t.statusStandard
     : res.winningTrack === 'progressive'
       ? t.statusProgressive
       : t.statusZero;
   const text = t.summaryTemplate
+    .replace('{year}', state.taxYear)
     .replace('{gross}', formatPlainNum(state.annualIncome))
     .replace('{net}', formatPlainNum(res.netIncome))
     .replace('{allow}', formatPlainNum(res.allowances.totalAllowances))
@@ -471,6 +630,7 @@ el('copySummary').onclick = async () => {
     .replace('{std}', formatPlainNum(res.standard.tax))
     .replace('{final}', formatPlainNum(res.finalTax))
     .replace('{track}', trackLabel)
+    .replace('{red}', formatPlainNum(res.reductionAmount))
     .replace('{saved}', formatPlainNum(res.trioTaxSaved));
   if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
     try {
@@ -498,6 +658,7 @@ el('copySummary').onclick = async () => {
 el('resetBtn').onclick = () => {
   lastUndoSnapshot = { ...state };
   state = normalizeConfig(DEFAULT_STATE);
+  rawFields = syncRawFields(state);
   saveState();
   render();
   showToast(messages[currentLang()].resetDone, { durationMs: 4200, canUndo: true });
@@ -506,6 +667,7 @@ el('resetBtn').onclick = () => {
 undoBtn.onclick = () => {
   if (!lastUndoSnapshot) return;
   state = normalizeConfig(lastUndoSnapshot);
+  rawFields = syncRawFields(state);
   lastUndoSnapshot = null;
   saveState();
   render();
@@ -537,3 +699,17 @@ window.addEventListener('unhandledrejection', () => {
 });
 
 translate();
+
+// Anchor the original step at the accepted amount. Keep the window while
+// dragging so the opposite arrow can return to the starting amount.
+function syncAmountRange(range, value, low, high, step) {
+  const ticks = n => Math.floor(n / step + 1e-8);
+  const offset = (value - Number(range.min)) / step;
+  if (Number(range.step) !== step || value < Number(range.min) ||
+      value > Number(range.max) || Math.abs(offset - Math.round(offset)) > 1e-8) {
+    range.step = String(step);
+    range.min = String(+(value - Math.max(0, ticks(value - low)) * step).toFixed(8));
+    range.max = String(+(value + Math.max(0, ticks(high - value)) * step).toFixed(8));
+  }
+  range.value = String(value);
+}

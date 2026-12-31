@@ -1,0 +1,64 @@
+{
+  "version": "1.0.0",
+  "sourceVersion": "calculator-kit-1.1.0",
+  "shared": [
+    "calc-kit.js",
+    "tools/calculator-kit/calc-kit.css",
+    "tools/calculator-kit/runtime/json-schema-check.mjs",
+    "tools/calculator-kit/runtime/numeric.mjs",
+    "tools/calculator-kit/runtime/calendar.mjs",
+    "tools/calculator-kit/runtime/guardrails.mjs",
+    "tools/calculator-kit/runtime/primitives.mjs",
+    "tools/calculator-kit/runtime/validate.mjs",
+    "tools/calculator-kit/runtime/engine.mjs",
+    "tools/calculator-kit/runtime/runtime-ui.mjs"
+  ],
+  "artifacts": [
+    "calc-descriptor.js",
+    "tools/calculator-kit/descriptor.json",
+    "tools/calculator-kit/calculator-kit.lock.json",
+    "tools/oracles/index.json"
+  ],
+  "checks": {
+    "amountInput": {
+      "kind": "amount",
+      "basis": "HK-SALARY-TAX-AMOUNT-001: Whole non-negative HKD up to 20,000,000 with comma grouping and decimal/negative rejection",
+      "regional": true
+    },
+    "incomeField": {
+      "kind": "field",
+      "basis": "HK-SALARY-TAX-FIELD-INCOME-001: Empty, negative, fractional, or >20M income retracts finalTax",
+      "regional": true
+    },
+    "newbornGuardField": {
+      "kind": "field",
+      "basis": "HK-SALARY-TAX-FIELD-NEWBORN-001: newborn > children or >9 retracts output",
+      "regional": true
+    },
+    "progressiveBand200k": {
+      "kind": "boundary",
+      "basis": "HK-SALARY-TAX-PROG-200K: 2026/27 NCI 199,999 -> 200,000 -> 200,001 (14% -> 17% marginal)",
+      "regional": true
+    },
+    "standardTier5M": {
+      "kind": "boundary",
+      "basis": "HK-SALARY-TAX-STD-5M: Two-tiered standard rate 15% -> 16% across HK$5,000,000 net income",
+      "regional": true
+    },
+    "mpfThreshold85200": {
+      "kind": "boundary",
+      "basis": "HK-SALARY-TAX-MPF-85200: MPF annualized exemption boundary HK$85,199 vs HK$85,200",
+      "regional": true
+    },
+    "yearSwitch2025Vs2026": {
+      "kind": "boundary",
+      "basis": "HK-SALARY-TAX-YEAR-SWITCH: 2025/26 vs 2026/27 effective date switches allowances and HK$3,000 reduction",
+      "regional": true
+    },
+    "dualTrackSelection": {
+      "kind": "comparison",
+      "basis": "HK-SALARY-TAX-DUAL-TRACK: Lower of progressive vs two-tiered standard (tie defaults to progressive index 0)",
+      "regional": true
+    }
+  }
+}

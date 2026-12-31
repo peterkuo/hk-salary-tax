@@ -39,22 +39,23 @@ test('(A)-class HK-only zh-TW + en languages, complete labels and primary langua
 
 test('HK IRD 2025/26 progressive bands, two-tier standard rate (15%/16%), allowances & 扣稅三寶', () => {
   // Progressive band boundaries: 2%, 6%, 10%, 14%, 17%
-  assert.equal(calc.computeProgressiveTax(0).tax, 0);
-  assert.equal(calc.computeProgressiveTax(50000).tax, 1000);
-  assert.equal(calc.computeProgressiveTax(100000).tax, 4000);
-  assert.equal(calc.computeProgressiveTax(150000).tax, 9000);
-  assert.equal(calc.computeProgressiveTax(200000).tax, 16000);
-  assert.equal(calc.computeProgressiveTax(300000).tax, 33000);
+  assert.equal(calc.computeProgressiveTax(0, '2025/26').tax, 0);
+  assert.equal(calc.computeProgressiveTax(50000, '2025/26').tax, 1000);
+  assert.equal(calc.computeProgressiveTax(100000, '2025/26').tax, 4000);
+  assert.equal(calc.computeProgressiveTax(150000, '2025/26').tax, 9000);
+  assert.equal(calc.computeProgressiveTax(200000, '2025/26').tax, 16000);
+  assert.equal(calc.computeProgressiveTax(300000, '2025/26').tax, 33000);
 
   // Two-tier standard rate: 15% up to HK$5M, 16% above HK$5M
-  assert.equal(calc.computeTwoTierStandardTax(5000000).tax, 750000);
-  assert.equal(calc.computeTwoTierStandardTax(5000000).marginalRate, 0.15);
-  assert.equal(calc.computeTwoTierStandardTax(6000000).tax, 910000); // 750k + 160k
-  assert.equal(calc.computeTwoTierStandardTax(6000000).marginalRate, 0.16);
+  assert.equal(calc.computeTwoTierStandardTax(5000000, '2025/26').tax, 750000);
+  assert.equal(calc.computeTwoTierStandardTax(5000000, '2025/26').marginalRate, 0.15);
+  assert.equal(calc.computeTwoTierStandardTax(6000000, '2025/26').tax, 910000); // 750k + 160k
+  assert.equal(calc.computeTwoTierStandardTax(6000000, '2025/26').marginalRate, 0.16);
 
-  // Dual-track crossover for single taxpayer (Basic allowance HK$132,000):
+  // Dual-track crossover for single taxpayer (2025/26 Basic allowance HK$132,000):
   // Net income HK$2,022,000 -> prog = std = HK$303,300
   const atCross = calc.evaluateTax({
+    taxYear: '2025/26',
     annualIncome: 2040000, // minus $18k MPF = $2,022,000 net income
     status: 'single',
     mpfAuto: true,
@@ -65,6 +66,7 @@ test('HK IRD 2025/26 progressive bands, two-tier standard rate (15%/16%), allowa
   assert.equal(atCross.standard.tax, 303300);
 
   const aboveCross = calc.evaluateTax({
+    taxYear: '2025/26',
     annualIncome: 2500000,
     status: 'single',
     mpfAuto: true,
@@ -75,6 +77,7 @@ test('HK IRD 2025/26 progressive bands, two-tier standard rate (15%/16%), allowa
 
   // Above HK$5M net income triggers 16% second standard tier
   const highEarner = calc.evaluateTax({
+    taxYear: '2025/26',
     annualIncome: 6018000,
     status: 'single',
     mpfAuto: true,
@@ -86,13 +89,14 @@ test('HK IRD 2025/26 progressive bands, two-tier standard rate (15%/16%), allowa
   assert.equal(highEarner.marginalRate, 0.16);
 
   // MPF threshold & cap
-  const lowMpf = calc.computeDeductions({ annualIncome: 80000, mpfAuto: true, qdap: 0, tvc: 0, vhis: 0, vhisPersons: 1 });
+  const lowMpf = calc.computeDeductions({ taxYear: '2025/26', annualIncome: 80000, mpfAuto: true, qdap: 0, tvc: 0, vhis: 0, vhisPersons: 1 });
   assert.equal(lowMpf.mpfDeduction, 0);
-  const midMpf = calc.computeDeductions({ annualIncome: 200000, mpfAuto: true, qdap: 0, tvc: 0, vhis: 0, vhisPersons: 1 });
+  const midMpf = calc.computeDeductions({ taxYear: '2025/26', annualIncome: 200000, mpfAuto: true, qdap: 0, tvc: 0, vhis: 0, vhisPersons: 1 });
   assert.equal(midMpf.mpfDeduction, 10000);
 
   // 扣稅三寶 caps: QDAP + TVC shared HK$60,000; VHIS HK$8,000 per insured person
   const trio = calc.evaluateTax({
+    taxYear: '2025/26',
     annualIncome: 600000,
     status: 'single',
     qdap: 40000,
@@ -104,16 +108,17 @@ test('HK IRD 2025/26 progressive bands, two-tier standard rate (15%/16%), allowa
   });
   assert.equal(trio.deductions.mpfDeduction, 18000);
   assert.equal(trio.deductions.qdapTvcClaimed, 60000);
+  assert.equal(trio.deductions.qdapTvcRemaining, 0);
   assert.equal(trio.deductions.qdapTvcOverCap, 15000);
   assert.equal(trio.deductions.vhisClaimed, 16000);
+  assert.equal(trio.deductions.vhisRemaining, 0);
   assert.equal(trio.deductions.vhisOverCap, 2000);
-  // Without trio: netIncome 582k, netChg 450k, prog = 16k + 250k*0.17 = 58,500, minus 3k = 55,500
-  // With trio ($76k): netChg 374k, prog = 16k + 174k*0.17 = 45,580, minus 3k = 42,580 -> saved 12,920
   assert.equal(trio.finalTax, 42580);
   assert.equal(trio.trioTaxSaved, 12920);
 
   // Family allowances: married + 1 newborn + 1 non-newborn child + 2 co-residing 60+ parents
   const family = calc.computeAllowances({
+    taxYear: '2025/26',
     status: 'married',
     children: 2,
     newborn: 1,
@@ -123,6 +128,83 @@ test('HK IRD 2025/26 progressive bands, two-tier standard rate (15%/16%), allowa
   });
   // 264k + (2*130k + 1*130k) + (2*50k*2) = 264k + 390k + 200k = 854k
   assert.equal(family.totalAllowances, 854000);
+});
+
+test('HK IRD 2026/27 default rules, strict retraction, migration/rollback & P1-001 slider sync', () => {
+  assert.equal(calc.DEFAULT_TAX_YEAR, '2026/27');
+  assert.equal(calc.LAW_META.effectiveFrom, '2026-04-01');
+  assert.equal(calc.LAW_META.reviewDue, '2027-04-01');
+
+  // 2026/27 defaults: Basic HK$145k, no enacted one-off tax reduction
+  const exactBasic = calc.evaluateTax({ annualIncome: 145000, mpfAuto: false, status: 'single' });
+  assert.equal(exactBasic.taxYear, '2026/27');
+  assert.equal(exactBasic.finalTax, 0);
+  assert.equal(exactBasic.winningTrack, 'zero');
+
+  const nci200k = calc.evaluateTax({ annualIncome: 345000, mpfAuto: false, status: 'single' });
+  assert.equal(nci200k.finalTax, 16000);
+  assert.equal(nci200k.reductionAmount, 0);
+
+  const singleParent = calc.evaluateTax({ annualIncome: 500000, mpfAuto: false, status: 'singleParent', children: 1 });
+  assert.equal(singleParent.allowances.filingAllowance, 290000);
+  assert.equal(singleParent.allowances.totalAllowances, 430000);
+  assert.equal(singleParent.finalTax, 2200);
+
+  // 2026/27 single crossover: 8.5 * 145,000 + 900,000 = 2,132,500
+  const cross2026 = calc.evaluateTax({ annualIncome: 2132500, mpfAuto: false, status: 'single' });
+  assert.equal(cross2026.crossoverNetIncome, 2132500);
+  assert.equal(cross2026.progressive.tax, 319875);
+  assert.equal(cross2026.standard.tax, 319875);
+
+  // Strict evaluation retracts empty/negative/decimal/out-of-range/newborn>children inputs (never coerces blank to 0)
+  const baseRaw = {
+    taxYear: '2026/27', annualIncome: '500000', status: 'single',
+    children: '1', newborn: '0', parents60: '0', parents55: '0',
+    coReside: false, qdap: '0', tvc: '0', vhis: '0', vhisPersons: '1',
+    mpfAuto: true, applyReduction: true
+  };
+  assert.equal(calc.evaluateTaxStrict(baseRaw).valid, true);
+  assert.equal(calc.evaluateTaxStrict(baseRaw).finalTax, 15580);
+  assert.equal(calc.evaluateTaxStrict({ ...baseRaw, children: '0' }).finalTax, 39290);
+  for (const badPatch of [
+    { annualIncome: '' },
+    { annualIncome: '-100' },
+    { annualIncome: '500000.5' },
+    { annualIncome: '20000001' },
+    { qdap: '' },
+    { newborn: '2' }
+  ]) {
+    const r = calc.evaluateTaxStrict({ ...baseRaw, ...badPatch });
+    assert.equal(r.valid, false, JSON.stringify(badPatch));
+    assert.equal(r.snapshot, null);
+    assert.equal(r.actionsAllowed, false);
+  }
+
+  // Legacy v1 state migration (no taxYear field) preserves every field & defaults to 2026/27
+  const legacySaved = {
+    schemaVersion: 1, annualIncome: 1200000, status: 'married',
+    children: 2, newborn: 1, parents60: 2, parents55: 0, coReside: true,
+    qdap: 40000, tvc: 20000, vhis: 16000, vhisPersons: 2, mpfAuto: true, applyReduction: true
+  };
+  const migrated = calc.normalizeConfig(legacySaved);
+  assert.equal(migrated.taxYear, '2026/27');
+  for (const [k, v] of Object.entries(legacySaved)) {
+    assert.equal(migrated[k], v, 'migration preserved ' + k);
+  }
+
+  // HK-SALARY-TAX-P1-001: syncAmountRange preserves exact 10,000 step above slider ceiling (10,000,000 -> 9,990,000 -> 10,000,000)
+  const appCode = read('app.js');
+  const rangeFn = appCode.slice(appCode.indexOf('function syncAmountRange('));
+  const fakeRange = { min: '0', max: '8000000', step: '10000', value: '600000' };
+  runInNewContext(rangeFn + '\nsyncAmountRange(range, 10000000, 0, 8000000, 10000);', { range: fakeRange });
+  assert.equal(fakeRange.value, '10000000');
+  assert.equal(Number(fakeRange.max), 10000000);
+  const stepLeft = String(Number(fakeRange.value) - Number(fakeRange.step));
+  assert.equal(stepLeft, '9990000');
+  runInNewContext(rangeFn + '\nsyncAmountRange(range, 9990000, 0, 8000000, 10000);', { range: fakeRange });
+  assert.equal(fakeRange.value, '9990000');
+  const stepRight = String(Number(fakeRange.value) + Number(fakeRange.step));
+  assert.equal(stepRight, '10000000');
 });
 
 test('one portable file with same version, dual referral links and full license', () => {

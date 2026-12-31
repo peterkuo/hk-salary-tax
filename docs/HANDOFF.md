@@ -53,3 +53,23 @@ node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs hk-salary-tax
 - **公關佇列**：已透過 `publish-app.mjs hk-salary-tax --sync --queue` 投遞至 `webApps` 待合批收錄。
 
 - 2026-12-27 (v002): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
+
+## v003 `calculator-kit` 同位取代與 R0 雙核完成（2026-12-31）
+
+- **R274 R0 雙核**：`docs/LAW-SPEC.md` 升級為 `R0-VERIFIED`（`check-law-spec.mjs hk-salary-tax --require-r0-verified` PASS，6 個有效 200 OK 官方來源 URL、6 筆獨立手算算例、3 筆變更核實紀錄，Section 5 `- None.`）。
+- **修正 `OUTDATED_YEAR` 並保留歷史對帳**：依 2026 年第 2 號條例（2026-05-13 通過、2026-05-22 刊憲）與 IRD PAM 61(e)（2026 年 8 月版），採**雙年度 `ruleSets`**：預設現行 **`2026/27`**（基本 HK$145k／已婚 HK$290k／單親 +HK$145k／子女 HK$140k／首兩年額外新生 +HK$140k／父母60+ HK$55k／55–59 HK$27.5k／暫無已立法一次性寬減），並保留可切換 **`2025/26`**（132k/264k/130k/50k/25k＋最終評稅 100% 寬減上限 HK$3,000）。2026 施政報告第二名子女 HK$160k 提案未完成立法，列 `draft-or-announcement` 追蹤、未套用。
+- **Parity Matrix（零功能閹割）**：
+  - 保留／增強：累進 2%–17%、兩級標準 15%/16%、黃金交叉點（含 >HK$5M 第二段）、MPF 年化估算、扣稅三寶上限＋剩餘額度＋超額警示＋`trioTaxSaved`、SVG 雙軌曲線、複製摘要、Reset＋Toast Undo（`popover="manual"`）、`#help`（`#share` 頂端、`#moreApps` 底部、`#feedback`、`#language`、`#update`、`#offline`、`#versions`）、`offline.html` 零 CDN、`sw.js` 預快取、`manifest.webmanifest`（`scope: "./"`/`start_url: "./"` 不變）。
+  - 修復與防禦：`HK-SALARY-TAX-P1-001`（`syncAmountRange` 錨定合法大額 `10,000,000` 往左一格 `9,990,000`、往右回 `10,000,000`，絕不跳回 `8,000,000`）；新增 `evaluateTaxStrict` 嚴格撤回空白／負數／小數／超界／`newborn > children`（空白絕不當 `0` 免稅，並停用複製摘要）；補上寬減前−寬減差額說明與 `reviewDue` 提示條。
+- **單庫自足編譯產物（R236）**：新增 `calc-kit.js`、`calc-descriptor.js`、`tools/calculator-kit/`（`descriptor.json`、`calculator-kit.lock.json`、`calc-kit.css`、`runtime/*.mjs`）、`tools/oracles/index.json`（12 筆獨立算例＋8 項 R230 探針）、`tools/batch-profile.json`、`tools/batch-probes.mjs`；`calc.js` 改由 `CalculatorKit.createCalculatorEngine` 單一權威驅動。
+- **全套驗收紀錄**：
+  - 三方對拍：`10,000` 組 `2025/26`（舊 `HEAD:calc.js` × 新 `CalculatorKit` × 獨立 PAM 61(e) BigInt 公式）**`diffs2025: 0`**；`5,000` 組 `2026/27`（新 `CalculatorKit` × 獨立 BigInt 公式）**`diffs2026: 0`**。
+  - `node tools/check-law-spec.mjs hk-salary-tax --require-r0-verified`：PASS（`R0-VERIFIED`）。
+  - `node --test tools/verify.mjs`：20/20 PASS（含 `2025/26` 回歸、`2026/27` 預設、嚴格撤回、v1 遷移與 `P1-001` 步距）。
+  - `node tools/verify-calc-app.mjs hk-salary-tax --require-law-spec --smoke`：PASS（12 Oracle、8 R230、`stability-lint --strict` 0 err / 0 warn、`stability-smoke` 8/8 gates）。
+  - 無頭 Edge CDP 實測：`HK-SALARY-TAX-P1-001` 真實鍵盤 `ArrowLeft/ArrowRight` PASS、空白撤回 PASS、舊 `v1` 遷移與退回 `HEAD:calc.js` 回退演練 PASS、R203 最短路徑 0 點擊即出結果、桌機 `1280×800` 與手機 `390×844` 零溢位／零 console/pageerror／頂欄 `44px`／小按鈕 `0`。
+  - 截圖自評（評審團 2.1）：**94 / 100**（0 P0 / 0 P1；已修正手機 390px `#trioQuotaBadge` 折行與膠囊圓角）。
+
+## 本機交接（前次記錄）
+
+phase9 T4 v003 本機靜態增量。0 錯誤、9 警告 → 0 錯誤、2 警告（本次已完成 `LAW_META` 與 `R0-VERIFIED` 消除為 0 警告）。

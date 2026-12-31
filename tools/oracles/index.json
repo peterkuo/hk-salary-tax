@@ -1,0 +1,681 @@
+{
+  "schemaVersion": "1.0.0",
+  "appId": "hk-salary-tax",
+  "cases": [
+    {
+      "id": "HK-2026-CASE1-NCI-200K",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "hk-salaries-tax-2026-27",
+      "evaluationDate": "2026-12-31",
+      "sourceRefs": [
+        "S1: PAM 61(e) Aug 2026",
+        "S3: GovHK Salaries Tax Rates",
+        "LAW-SPEC Case 1"
+      ],
+      "input": {
+        "annualIncome": "345000",
+        "status": "single",
+        "mpfAuto": false,
+        "applyReduction": true
+      },
+      "expected": {
+        "totalAllowances": "145000",
+        "netChargeableIncome": "200000",
+        "progressiveTax": "16000",
+        "standardTax": "51750",
+        "winningTrack": "progressive",
+        "reductionAmount": "0",
+        "finalTax": "16000",
+        "marginalRatePct": "14"
+      },
+      "derivation": [
+        "2026/27 Basic Allowance = HK$145,000 (S1); mpfAuto = false -> deductions = 0",
+        "NCI = 345,000 - 145,000 = HK$200,000",
+        "Progressive = 50k*2% + 50k*6% + 50k*10% + 50k*14% = 1,000 + 3,000 + 5,000 + 7,000 = HK$16,000",
+        "Standard = 345,000 * 15% = HK$51,750; lower = HK$16,000 (progressive); 2026/27 reduction = 0"
+      ]
+    },
+    {
+      "id": "HK-2026-CASE2-NET-500K",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "hk-salaries-tax-2026-27",
+      "evaluationDate": "2026-12-31",
+      "sourceRefs": [
+        "S1: PAM 61(e) Aug 2026",
+        "S3: GovHK Salaries Tax Rates",
+        "LAW-SPEC Case 2"
+      ],
+      "input": {
+        "annualIncome": "500000",
+        "status": "single",
+        "mpfAuto": false,
+        "applyReduction": true
+      },
+      "expected": {
+        "netChargeableIncome": "355000",
+        "progressiveTax": "42350",
+        "standardTax": "75000",
+        "winningTrack": "progressive",
+        "finalTax": "42350",
+        "marginalRatePct": "17"
+      },
+      "derivation": [
+        "NCI = 500,000 - 145,000 = HK$355,000",
+        "Progressive = 16,000 + (355,000 - 200,000) * 17% = 16,000 + 26,350 = HK$42,350",
+        "Standard = 500,000 * 15% = HK$75,000; lower = HK$42,350"
+      ]
+    },
+    {
+      "id": "HK-2026-CASE3-EXACT-BASIC-145K",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "hk-salaries-tax-2026-27",
+      "evaluationDate": "2026-12-31",
+      "sourceRefs": [
+        "S1: PAM 61(e) Aug 2026",
+        "S4: IRD Allowances",
+        "LAW-SPEC Case 3"
+      ],
+      "input": {
+        "annualIncome": "145000",
+        "status": "single",
+        "mpfAuto": false,
+        "applyReduction": true
+      },
+      "expected": {
+        "netIncome": "145000",
+        "totalAllowances": "145000",
+        "netChargeableIncome": "0",
+        "progressiveTax": "0",
+        "standardTax": "21750",
+        "winningTrack": "zero",
+        "finalTax": "0",
+        "marginalRatePct": "0"
+      },
+      "derivation": [
+        "Exact 2026/27 Basic Allowance HK$145,000 -> NCI = 0",
+        "Progressive = HK$0, Standard = HK$21,750 -> lower = HK$0 (tax-free)"
+      ]
+    },
+    {
+      "id": "HK-2026-CASE4-TWO-TIER-6M",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "hk-salaries-tax-2026-27",
+      "evaluationDate": "2026-12-31",
+      "sourceRefs": [
+        "S1: PAM 61(e) Aug 2026",
+        "S3: GovHK Two-Tiered Standard Rates",
+        "LAW-SPEC Case 4"
+      ],
+      "input": {
+        "annualIncome": "6000000",
+        "status": "single",
+        "mpfAuto": false,
+        "applyReduction": true
+      },
+      "expected": {
+        "netChargeableIncome": "5855000",
+        "progressiveTax": "977350",
+        "standardTax": "910000",
+        "winningTrack": "standard",
+        "finalTax": "910000",
+        "marginalRatePct": "16"
+      },
+      "derivation": [
+        "NCI = 6,000,000 - 145,000 = 5,855,000; Prog = 16,000 + 5,655,000 * 17% = 977,350",
+        "Two-tier Standard = 5,000,000 * 15% + 1,000,000 * 16% = 750,000 + 160,000 = HK$910,000",
+        "Standard lower; marginal rate = 16%"
+      ]
+    },
+    {
+      "id": "HK-2026-CASE5-FAMILY-TRIO-CAPS",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "hk-salaries-tax-2026-27",
+      "evaluationDate": "2026-12-31",
+      "sourceRefs": [
+        "S1: PAM 61(e) Aug 2026",
+        "S2: Budget 2026-27 FAQ",
+        "S5: MPFA",
+        "LAW-SPEC Case 5"
+      ],
+      "input": {
+        "annualIncome": "1200000",
+        "status": "married",
+        "children": "2",
+        "newborn": "1",
+        "parents60": "2",
+        "parents55": "0",
+        "coReside": true,
+        "qdap": "40000",
+        "tvc": "30000",
+        "vhis": "18000",
+        "vhisPersons": "2",
+        "mpfAuto": true,
+        "applyReduction": true
+      },
+      "expected": {
+        "mpfDeduction": "18000",
+        "qdapTvcClaimed": "60000",
+        "qdapTvcOverCap": "10000",
+        "qdapTvcRemaining": "0",
+        "vhisCap": "16000",
+        "vhisClaimed": "16000",
+        "vhisOverCap": "2000",
+        "totalDeductions": "94000",
+        "netIncome": "1106000",
+        "totalAllowances": "930000",
+        "netChargeableIncome": "176000",
+        "progressiveTax": "12640",
+        "finalTax": "12640",
+        "trioTaxSaved": "12200"
+      },
+      "derivation": [
+        "MPF = min(18,000, 1,200,000 * 5%) = 18,000; QDAP+TVC = min(60,000, 70,000) = 60,000 (over 10,000); VHIS = min(16,000, 18,000) = 16,000 (over 2,000)",
+        "Total deductions = 94,000 -> netIncome = 1,106,000",
+        "Allowances = 290,000 + (2*140,000 + 140,000) + (2*55,000*2) = 290,000 + 420,000 + 220,000 = 930,000",
+        "NCI = 176,000 -> Prog = 9,000 + 26,000*14% = 12,640",
+        "Without trio: netIncome = 1,182,000, NCI = 252,000 -> Prog = 16,000 + 52,000*17% = 24,840 -> saved = 12,200"
+      ]
+    },
+    {
+      "id": "HK-2025-CASE6-CROSSOVER-2040K-REDUCED",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "hk-salaries-tax-2025-26",
+      "evaluationDate": "2025-12-31",
+      "sourceRefs": [
+        "S1: PAM 61(e) Aug 2026",
+        "S2: Budget 2026-27 FAQ (2025/26 reduction)",
+        "LAW-SPEC Case 6"
+      ],
+      "input": {
+        "annualIncome": "2040000",
+        "status": "single",
+        "mpfAuto": true,
+        "applyReduction": true
+      },
+      "expected": {
+        "mpfDeduction": "18000",
+        "netIncome": "2022000",
+        "totalAllowances": "132000",
+        "netChargeableIncome": "1890000",
+        "progressiveTax": "303300",
+        "standardTax": "303300",
+        "taxBeforeReduction": "303300",
+        "reductionAmount": "3000",
+        "finalTax": "300300",
+        "crossoverNetIncome": "2022000"
+      },
+      "derivation": [
+        "2025/26 Basic Allowance = 132,000; MPF = 18,000 -> netIncome = 2,022,000; NCI = 1,890,000",
+        "Progressive = 16,000 + 1,690,000 * 17% = 16,000 + 287,300 = HK$303,300",
+        "Standard = 2,022,000 * 15% = HK$303,300 (exact crossover)",
+        "2025/26 one-off reduction = HK$3,000 -> finalTax = 300,300"
+      ]
+    },
+    {
+      "id": "HK-2026-SINGLE-PARENT-290K",
+      "kind": "normal",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "hk-salaries-tax-2026-27",
+      "evaluationDate": "2026-12-31",
+      "sourceRefs": [
+        "S1: PAM 61(e) Aug 2026",
+        "S4: IRD Allowances"
+      ],
+      "input": {
+        "annualIncome": "500000",
+        "status": "singleParent",
+        "children": "1",
+        "newborn": "0",
+        "mpfAuto": false
+      },
+      "expected": {
+        "filingAllowance": "290000",
+        "childAllowance": "140000",
+        "totalAllowances": "430000",
+        "netChargeableIncome": "70000",
+        "progressiveTax": "2200",
+        "finalTax": "2200"
+      },
+      "derivation": [
+        "Single Parent gets Basic (145,000) + Single Parent (145,000) = 290,000 plus Child (140,000) = 430,000",
+        "NCI = 500,000 - 430,000 = 70,000 -> 50k*2% + 20k*6% = 1,000 + 1,200 = HK$2,200"
+      ]
+    },
+    {
+      "id": "HK-2026-CROSSOVER-TIER1-SINGLE-2132500",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "hk-salaries-tax-2026-27",
+      "evaluationDate": "2026-12-31",
+      "sourceRefs": [
+        "S1: PAM 61(e) Aug 2026",
+        "S3: GovHK Salaries Tax Rates"
+      ],
+      "input": {
+        "annualIncome": "2132500",
+        "status": "single",
+        "mpfAuto": false
+      },
+      "expected": {
+        "netIncome": "2132500",
+        "progressiveTax": "319875",
+        "standardTax": "319875",
+        "crossoverNetIncome": "2132500",
+        "finalTax": "319875"
+      },
+      "derivation": [
+        "8.5 * 145,000 + 900,000 = 1,232,500 + 900,000 = 2,132,500",
+        "Standard = 2,132,500 * 15% = 319,875; Prog = 16,000 + (1,987,500 - 200,000)*17% = 319,875"
+      ]
+    },
+    {
+      "id": "HK-2026-CROSSOVER-TIER2-MARRIED-2KIDS",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "hk-salaries-tax-2026-27",
+      "evaluationDate": "2026-12-31",
+      "sourceRefs": [
+        "S1: PAM 61(e) Aug 2026",
+        "S3: GovHK Two-Tiered Standard Rates"
+      ],
+      "input": {
+        "annualIncome": "6490000",
+        "status": "married",
+        "children": "2",
+        "mpfAuto": false
+      },
+      "expected": {
+        "totalAllowances": "570000",
+        "crossoverNetIncome": "6490000",
+        "progressiveTax": "988400",
+        "standardTax": "988400",
+        "finalTax": "988400"
+      },
+      "derivation": [
+        "Allowances = 290,000 + 2 * 140,000 = 570,000 -> Tier1 cross 5,745,000 > 5,000,000",
+        "Tier2 cross = 17 * 570,000 - 3,200,000 = 9,690,000 - 3,200,000 = 6,490,000",
+        "Standard = 750,000 + 1,490,000*16% = 988,400; Prog = 16,000 + 5,720,000*17% = 988,400"
+      ]
+    },
+    {
+      "id": "HK-2025-MPF-EXEMPT-BELOW-85200",
+      "kind": "boundary",
+      "origin": "independent-hand-calculation",
+      "ruleVersion": "hk-salaries-tax-2025-26",
+      "evaluationDate": "2025-12-31",
+      "sourceRefs": [
+        "S5: MPFA Mandatory Contributions Employees"
+      ],
+      "input": {
+        "annualIncome": "85199",
+        "status": "single",
+        "mpfAuto": true
+      },
+      "expected": {
+        "mpfDeduction": "0",
+        "netIncome": "85199",
+        "finalTax": "0"
+      },
+      "derivation": [
+        "Annualized threshold proxy 12 * 7,100 = 85,200; 85,199 < 85,200 -> MPF employee deduction = 0"
+      ]
+    },
+    {
+      "id": "HK-2025-TRIO-CAPS-600K",
+      "kind": "historical",
+      "origin": "historical-regression",
+      "ruleVersion": "hk-salaries-tax-2025-26",
+      "evaluationDate": "2025-12-31",
+      "sourceRefs": [
+        "S1: PAM 61(e) Aug 2026",
+        "hk-salary-tax/tools/verify.mjs"
+      ],
+      "input": {
+        "annualIncome": "600000",
+        "status": "single",
+        "qdap": "40000",
+        "tvc": "35000",
+        "vhis": "18000",
+        "vhisPersons": "2",
+        "mpfAuto": true,
+        "applyReduction": true
+      },
+      "expected": {
+        "mpfDeduction": "18000",
+        "qdapTvcClaimed": "60000",
+        "qdapTvcOverCap": "15000",
+        "vhisClaimed": "16000",
+        "vhisOverCap": "2000",
+        "finalTax": "42580",
+        "trioTaxSaved": "12920"
+      },
+      "derivation": [
+        "Legacy 2025/26 regression: netIncome 582k - 76k trio = 506k; NCI = 374k; prog = 45,580 - 3,000 = 42,580",
+        "Without trio: NCI = 450k; prog = 58,500 - 3,000 = 55,500 -> saved = 12,920"
+      ]
+    },
+    {
+      "id": "HK-2026-P1-001-10M-STEP-DOWN",
+      "kind": "historical",
+      "origin": "historical-regression",
+      "ruleVersion": "hk-salaries-tax-2026-27",
+      "evaluationDate": "2026-12-31",
+      "sourceRefs": [
+        "S3: GovHK Two-Tiered Standard Rates",
+        "HK-SALARY-TAX-P1-001"
+      ],
+      "input": {
+        "annualIncome": "9990000",
+        "status": "single",
+        "mpfAuto": true,
+        "applyReduction": true
+      },
+      "expected": {
+        "mpfDeduction": "18000",
+        "netIncome": "9972000",
+        "standardTax": "1545520",
+        "winningTrack": "standard",
+        "finalTax": "1545520"
+      },
+      "derivation": [
+        "HK-SALARY-TAX-P1-001: From 10,000,000 one slider step left (-10,000) is 9,990,000 (never 7,990,000)",
+        "netIncome = 9,990,000 - 18,000 = 9,972,000; Standard = 750,000 + 4,972,000*16% = 750,000 + 795,520 = 1,545,520"
+      ]
+    }
+  ],
+  "r230Probes": {
+    "amount": {
+      "basis": "HK-SALARY-TAX-AMOUNT-001: Whole non-negative HKD up to 20,000,000 with comma grouping and decimal/negative rejection",
+      "digits": 0,
+      "decimal": ".",
+      "group": ",",
+      "allowGrouping": true,
+      "signed": false,
+      "empty": null,
+      "zero": 0,
+      "max": "20000000",
+      "grouped": [
+        "1,200,000",
+        1200000
+      ],
+      "extra": [
+        [
+          "-1",
+          null
+        ],
+        [
+          "600000.5",
+          null
+        ],
+        [
+          "10000000",
+          10000000
+        ],
+        [
+          "20000000",
+          20000000
+        ],
+        [
+          "20000001",
+          null
+        ]
+      ]
+    },
+    "fields": {
+      "incomeField": {
+        "basis": "HK-SALARY-TAX-FIELD-INCOME-001: Empty, negative, fractional, or >20M income retracts finalTax",
+        "field": "annualIncome",
+        "outputId": "finalTax",
+        "evaluationDate": "2026-12-31",
+        "valid": [
+          "500000",
+          39290
+        ],
+        "cases": [
+          [
+            "",
+            null
+          ],
+          [
+            "-1",
+            null
+          ],
+          [
+            "500000.5",
+            null
+          ],
+          [
+            "20000001",
+            null
+          ],
+          [
+            "0",
+            0
+          ],
+          [
+            "145000",
+            0
+          ]
+        ]
+      },
+      "newbornGuardField": {
+        "basis": "HK-SALARY-TAX-FIELD-NEWBORN-001: newborn > children or >9 retracts output",
+        "field": "newborn",
+        "outputId": "totalAllowances",
+        "evaluationDate": "2026-12-31",
+        "valid": [
+          {
+            "children": "2",
+            "newborn": "1"
+          },
+          565000
+        ],
+        "cases": [
+          [
+            {
+              "children": "0",
+              "newborn": "1"
+            },
+            null
+          ],
+          [
+            {
+              "children": "1",
+              "newborn": "2"
+            },
+            null
+          ],
+          [
+            {
+              "children": "1",
+              "newborn": "-1"
+            },
+            null
+          ],
+          [
+            {
+              "children": "2",
+              "newborn": "0"
+            },
+            425000
+          ],
+          [
+            {
+              "children": "2",
+              "newborn": "2"
+            },
+            705000
+          ]
+        ]
+      }
+    },
+    "boundaries": {
+      "progressiveBand200k": {
+        "basis": "HK-SALARY-TAX-PROG-200K: 2026/27 NCI 199,999 -> 200,000 -> 200,001 (14% -> 17% marginal)",
+        "field": "annualIncome",
+        "outputId": "marginalRatePct",
+        "evaluationDate": "2026-12-31",
+        "before": [
+          {
+            "mpfAuto": false,
+            "annualIncome": "344999"
+          },
+          14
+        ],
+        "at": [
+          {
+            "mpfAuto": false,
+            "annualIncome": "345000"
+          },
+          14
+        ],
+        "after": [
+          {
+            "mpfAuto": false,
+            "annualIncome": "345001"
+          },
+          17
+        ]
+      },
+      "standardTier5M": {
+        "basis": "HK-SALARY-TAX-STD-5M: Two-tiered standard rate 15% -> 16% across HK$5,000,000 net income",
+        "field": "annualIncome",
+        "outputId": "marginalRatePct",
+        "evaluationDate": "2026-12-31",
+        "before": [
+          {
+            "mpfAuto": false,
+            "annualIncome": "4999999"
+          },
+          15
+        ],
+        "at": [
+          {
+            "mpfAuto": false,
+            "annualIncome": "5000000"
+          },
+          15
+        ],
+        "after": [
+          {
+            "mpfAuto": false,
+            "annualIncome": "5000001"
+          },
+          16
+        ]
+      },
+      "mpfThreshold85200": {
+        "basis": "HK-SALARY-TAX-MPF-85200: MPF annualized exemption boundary HK$85,199 vs HK$85,200",
+        "field": "annualIncome",
+        "outputId": "mpfDeduction",
+        "evaluationDate": "2026-12-31",
+        "before": [
+          {
+            "mpfAuto": true,
+            "annualIncome": "85199"
+          },
+          0
+        ],
+        "at": [
+          {
+            "mpfAuto": true,
+            "annualIncome": "85200"
+          },
+          4260
+        ],
+        "after": [
+          {
+            "mpfAuto": true,
+            "annualIncome": "360000"
+          },
+          18000
+        ]
+      },
+      "yearSwitch2025Vs2026": {
+        "basis": "HK-SALARY-TAX-YEAR-SWITCH: 2025/26 vs 2026/27 effective date switches allowances and HK$3,000 reduction",
+        "field": "annualIncome",
+        "outputId": "finalTax",
+        "before": [
+          {
+            "evaluationDate": "2026-03-31",
+            "mpfAuto": false,
+            "annualIncome": "500000"
+          },
+          41560
+        ],
+        "at": [
+          {
+            "evaluationDate": "2026-04-01",
+            "mpfAuto": false,
+            "annualIncome": "500000"
+          },
+          42350
+        ],
+        "after": [
+          {
+            "evaluationDate": "2026-12-31",
+            "mpfAuto": false,
+            "annualIncome": "500000"
+          },
+          42350
+        ]
+      }
+    },
+    "comparisons": {
+      "dualTrackSelection": {
+        "basis": "HK-SALARY-TAX-DUAL-TRACK: Lower of progressive vs two-tiered standard (tie defaults to progressive index 0)",
+        "field": "annualIncome",
+        "outputId": "trackComparison",
+        "evaluationDate": "2026-12-31",
+        "quotes": [
+          {
+            "input": {
+              "mpfAuto": false,
+              "annualIncome": "500000"
+            },
+            "totals": [
+              42350,
+              75000
+            ]
+          },
+          {
+            "input": {
+              "mpfAuto": false,
+              "annualIncome": "2132500"
+            },
+            "totals": [
+              319875,
+              319875
+            ]
+          },
+          {
+            "input": {
+              "mpfAuto": false,
+              "annualIncome": "2133000"
+            },
+            "totals": [
+              319960,
+              319950
+            ]
+          },
+          {
+            "input": {
+              "mpfAuto": false,
+              "annualIncome": "6000000"
+            },
+            "totals": [
+              977350,
+              910000
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
